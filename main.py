@@ -1,0 +1,197 @@
+"""
+main.py
+Ponto de entrada principal da integração AWS → CrewAI CSPM.
+
+Uso:
+    python main.py                        # coleta real da AWS
+    python main.py --mock                 # usa dados de exemplo (sem credenciais)
+    python main.py --file snapshot.json   # usa snapshot salvo anteriormente
+    python main.py --collect-only         # só coleta, não envia ao CrewAI
+"""
+
+import argparse
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+# Adiciona src ao path
+sys.path.insert(0, str(Path(__file__).parent / "src"))
+
+from aws_collector import collect_all
+from crewai_client import run_full_scan, get_crew_inputs
+
+# ─────────────────────────────────────────────
+# Dados mock para testes sem credenciais AWS
+# ─────────────────────────────────────────────
+
+MOCK_DATA = {
+    "collected_at": datetime.now(timezone.utc).isoformat(),
+    "region": "us-east-1",
+    "IAM": {
+        "Users": [
+            {
+                "UserName": "admin-user",
+                "UserId": "AIDAXXX",
+                "Arn": "arn:aws:iam::123456789012:user/admin-user",
+                "CreateDate": "2023-01-15T10:00:00+00:00",
+                "PasswordLastUsed": "2024-12-01T08:00:00+00:00",
+                "MFAEnabled": False,  # ⚠️ vulnerabilidade
+                "AccessKeys": [{"AccessKeyId": "AKIAXXX", "Status": "Active", "CreateDate": "2023-01-15T10:00:00+00:00"}],
+                "InlinePolicies": [],
+                "AttachedPolicies": ["AdministratorAccess"],  # ⚠️ permissão excessiva
+            }
+        ],
+        "Roles": [],
+        "PasswordPolicy": "Not configured",  # ⚠️ vulnerabilidade
+    },
+    "EC2": {
+        "SecurityGroups": [
+            {
+                "GroupId": "sg-0abc123",
+                "GroupName": "launch-wizard-1",
+                "VpcId": "vpc-0abc",
+                "Description": "launch-wizard-1 created",
+                "InboundRules": [
+                    {
+                        "FromPort": 22,
+                        "ToPort": 22,
+                        "IpProtocol": "tcp",
+                        "IpRanges": [{"CidrIp": "0.0.0.0/0"}],  # ⚠️ SSH público
+                    },
+                    {
+                        "FromPort": 3389,
+                        "ToPort": 3389,
+                        "IpProtocol": "tcp",
+                        "IpRanges": [{"CidrIp": "0.0.0.0/0"}],  # ⚠️ RDP público
+                    },
+                ],
+                "OutboundRules": [{"IpProtocol": "-1", "IpRanges": [{"CidrIp": "0.0.0.0/0"}]}],
+            }
+        ],
+        "Instances": [
+            {
+                "InstanceId": "i-0abc123",
+                "InstanceType": "t3.micro",
+                "State": "running",
+                "PublicIpAddress": "54.123.45.67",
+                "PrivateIpAddress": "10.0.1.5",
+                "SecurityGroups": ["sg-0abc123"],
+                "IamInstanceProfile": None,
+                "Tags": {"Name": "WebServer"},
+                "LaunchTime": "2024-11-01T12:00:00+00:00",
+                "MetadataOptions": {"HttpTokens": "optional"},  # ⚠️ IMDSv1 ativo
+            }
+        ],
+        "VPCs": [{"VpcId": "vpc-0abc", "CidrBlock": "10.0.0.0/16", "IsDefault": True, "State": "available"}],
+    },
+    "S3": {
+        "Buckets": [
+            {
+                "Name": "my-app-data-bucket",
+                "CreationDate": "2023-06-01T00:00:00+00:00",
+                "PublicAccessBlock": "Not configured",  # ⚠️ vulnerabilidade
+                "Versioning": "Disabled",
+                "Encryption": "None",  # ⚠️ sem encriptação
+                "Logging": "Disabled",
+            }
+        ]
+    },
+    "CloudTrail": {
+        "Trails": [
+            {
+                "Name": "management-events",
+                "S3BucketName": "my-cloudtrail-logs",
+                "IsMultiRegionTrail": False,  # ⚠️ apenas uma região
+                "LogFileValidationEnabled": False,  # ⚠️ sem validação
+                "CloudWatchLogsLogGroupArn": None,
+                "Status": {"IsLogging": True, "LatestDeliveryTime": "2025-05-20T12:00:00"},
+            }
+        ]
+    },
+    "RDS": {
+        "DBInstances": [
+            {
+                "DBInstanceIdentifier": "prod-db",
+                "DBInstanceClass": "db.t3.micro",
+                "Engine": "mysql",
+                "EngineVersion": "8.0.32",
+                "PubliclyAccessible": True,  # ⚠️ banco público
+                "StorageEncrypted": False,   # ⚠️ sem encriptação
+                "MultiAZ": False,
+                "BackupRetentionPeriod": 0,  # ⚠️ sem backup
+                "DBInstanceStatus": "available",
+                "VpcSecurityGroups": ["sg-0abc123"],
+            }
+        ]
+    },
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="CSPM AWS → CrewAI Integration")
+    parser.add_argument("--mock", action="store_true", help="Usa dados mock (sem credenciais AWS)")
+    parser.add_argument("--file", type=str, help="Carrega snapshot de um arquivo JSON")
+    parser.add_argument("--collect-only", action="store_true", help="Só coleta dados da AWS, não envia ao CrewAI")
+    parser.add_argument("--region", type=str, default="us-east-1", help="Região AWS")
+    parser.add_argument("--profile", type=str, help="AWS CLI profile name")
+    parser.add_argument("--check-crew", action="store_true", help="Verifica se o crew está online")
+    args = parser.parse_args()
+
+    # Verificar se o crew está online
+    if args.check_crew:
+        print("Verificando conectividade com o CrewAI...")
+        try:
+            inputs = get_crew_inputs()
+            print("✅ Crew online!")
+            print("Inputs esperados:", json.dumps(inputs, indent=2))
+        except Exception as e:
+            print(f"❌ Erro: {e}")
+        return
+
+    # Coleta de dados
+    if args.mock:
+        print("Modo MOCK ativado — usando dados de exemplo com vulnerabilidades intencionais.")
+        aws_data = MOCK_DATA
+
+    elif args.file:
+        print(f"Carregando snapshot de: {args.file}")
+        with open(args.file) as f:
+            aws_data = json.load(f)
+
+    else:
+        print("Coletando dados reais da AWS...")
+        try:
+            aws_data = collect_all(profile_name=args.profile, region=args.region)
+        except Exception as e:
+            print(f"\n❌ Erro na coleta AWS: {e}")
+            print("Dica: Configure as credenciais AWS com 'aws configure' ou defina as variáveis:")
+            print("  export AWS_ACCESS_KEY_ID=...")
+            print("  export AWS_SECRET_ACCESS_KEY=...")
+            sys.exit(1)
+
+    # Se --collect-only, salva e para aqui
+    if args.collect_only:
+        ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        filename = f"aws_snapshot_{ts}.json"
+        with open(filename, "w") as f:
+            json.dump(aws_data, f, indent=2, default=str)
+        print(f"✅ Snapshot salvo em {filename}")
+        return
+
+    # Envia ao CrewAI
+    print("\nEnviando ao CrewAI para análise de vulnerabilidades...")
+    try:
+        result = run_full_scan(aws_data)
+        print("\n" + "=" * 60)
+        print("RELATÓRIO DE VULNERABILIDADES")
+        print("=" * 60)
+        print(result["report"])
+    except Exception as e:
+        print(f"\n❌ Erro ao executar crew: {e}")
+        print("Verifique se CREWAI_BEARER_TOKEN está configurado.")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
