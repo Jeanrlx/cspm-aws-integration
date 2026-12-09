@@ -19,3 +19,4 @@ env/
 *.egg-info/
 dist/
 build/
+cspm_report*.html

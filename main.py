@@ -19,7 +19,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from aws_collector import collect_all
-from crewai_client import run_full_scan, get_crew_inputs
+from rules import evaluate
+import report_html
 
 # ─────────────────────────────────────────────
 # Dados mock para testes sem credenciais AWS
@@ -136,12 +137,15 @@ def main():
     parser.add_argument("--region", type=str, default="us-east-1", help="Região AWS")
     parser.add_argument("--profile", type=str, help="AWS CLI profile name")
     parser.add_argument("--check-crew", action="store_true", help="Verifica se o crew está online")
+    parser.add_argument("--ai", action="store_true", help="Também envia o snapshot ao agente CrewAI (opcional)")
+    parser.add_argument("--html", type=str, default="cspm_report.html", help="Caminho do painel HTML gerado")
     args = parser.parse_args()
 
     # Verificar se o crew está online
     if args.check_crew:
         print("Verificando conectividade com o CrewAI...")
         try:
+            from crewai_client import get_crew_inputs
             inputs = get_crew_inputs()
             print("✅ Crew online!")
             print("Inputs esperados:", json.dumps(inputs, indent=2))
@@ -179,19 +183,25 @@ def main():
         print(f"✅ Snapshot salvo em {filename}")
         return
 
-    # Envia ao CrewAI
-    print("\nEnviando ao CrewAI para análise de vulnerabilidades...")
-    try:
-        result = run_full_scan(aws_data)
-        print("\n" + "=" * 60)
-        print("RELATÓRIO DE VULNERABILIDADES")
-        print("=" * 60)
-        print(result["report"])
-    except Exception as e:
-        print(f"\n❌ Erro ao executar crew: {e}")
-        print("Verifique se CREWAI_BEARER_TOKEN está configurado.")
-        sys.exit(1)
+    # Avaliação determinística (não precisa de token nem internet)
+    result = evaluate(aws_data)
+    print(f"\n{result['total']} findings: " + ", ".join(f"{k}={v}" for k, v in result["summary"].items()))
+    for f in result["findings"]:
+        print(f"  [{f['severity']:<8}] {f['service']:<10} {f['title']} ({f['resource']})")
+    report_html.save(result, args.html, demo=args.mock)
+    print(f"\n✅ Painel salvo em {args.html}")
 
+    # Opcional: resumo em linguagem natural pelo agente CrewAI
+    if args.ai:
+        from crewai_client import run_full_scan
+        print("\nEnviando ao CrewAI para o resumo...")
+        try:
+            ai = run_full_scan({**aws_data, "findings": result["findings"]})
+            print("\n" + "=" * 60 + "\nRESUMO DO AGENTE\n" + "=" * 60)
+            print(ai["report"])
+        except Exception as e:
+            print(f"\n❌ Erro ao executar crew: {e}")
+            sys.exit(1)
 
 if __name__ == "__main__":
     main()
