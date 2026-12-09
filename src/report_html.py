@@ -15,11 +15,14 @@ TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CSPM AWS · relatório</title>
+<meta name="claude:search" content="Painel de relatório de postura de segurança em nuvem AWS (CSPM) com dados de exemplo. Mostra findings por severidade e por serviço (IAM, EC2, S3, CloudTrail, RDS), com filtro, detalhe, correção e referência ao CIS AWS Foundations Benchmark. Layout escuro e claro, em português.">
 <style>
 :root{--bg:#fafafa;--fg:#111;--mut:#666;--line:#e3e3e3;--card:#fff;
 --crit:#c62828;--high:#e65100;--med:#b8860b;--low:#607d8b}
 @media (prefers-color-scheme:dark){:root{--bg:#0d0d0d;--fg:#eee;--mut:#999;--line:#262626;--card:#151515;
 --crit:#ef5350;--high:#ff8a3d;--med:#e0b341;--low:#90a4ae}}
+:root[data-theme=light]{--bg:#fafafa;--fg:#111;--mut:#666;--line:#e3e3e3;--card:#fff;--crit:#c62828;--high:#e65100;--med:#b8860b;--low:#607d8b}
+:root[data-theme=dark]{--bg:#0d0d0d;--fg:#eee;--mut:#999;--line:#262626;--card:#151515;--crit:#ef5350;--high:#ff8a3d;--med:#e0b341;--low:#90a4ae}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:1040px;margin:0 auto;padding:40px 20px 64px}
