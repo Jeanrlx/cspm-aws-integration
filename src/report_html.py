@@ -85,7 +85,7 @@ summary{grid-template-columns:72px 1fr}.svc,.res{display:none}.meta{text-align:l
 </header>
 
 <div class="flow" aria-label="Fluxo">
-  <div><span>configuração da conta</span>→<span>boto3 (somente leitura)</span>→<span>17 regras de postura</span>→<span>painel</span></div>
+  <div><span>configuração da conta</span>→<span>boto3 (somente leitura)</span>→<span>regras de postura</span>→<span>painel</span></div>
   <div><span>eventos do CloudTrail</span>→<span>arquivo ou LookupEvents</span>→<span>regras de detecção</span>→<span>painel</span></div>
 </div>
 

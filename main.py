@@ -46,7 +46,56 @@ MOCK_DATA = {
                 "AttachedPolicies": ["AdministratorAccess"],  # ⚠️ permissão excessiva
             }
         ],
-        "Roles": [],
+        "Roles": [
+            {   # ✅ role de serviço: não deve gerar alerta
+                "RoleName": "lambda-exec",
+                "Arn": "arn:aws:iam::123456789012:role/lambda-exec",
+                "AssumeRolePolicyDocument": {"Version": "2012-10-17", "Statement": [
+                    {"Effect": "Allow", "Principal": {"Service": "lambda.amazonaws.com"}, "Action": "sts:AssumeRole"}]},
+            },
+            {   # ⚠️ qualquer conta AWS pode assumir
+                "RoleName": "debug-access",
+                "Arn": "arn:aws:iam::123456789012:role/debug-access",
+                "AssumeRolePolicyDocument": {"Version": "2012-10-17", "Statement": [
+                    {"Effect": "Allow", "Principal": {"AWS": "*"}, "Action": "sts:AssumeRole"}]},
+            },
+            {   # ⚠️ terceiro sem ExternalId
+                "RoleName": "vendor-monitoring",
+                "Arn": "arn:aws:iam::123456789012:role/vendor-monitoring",
+                "AssumeRolePolicyDocument": {"Version": "2012-10-17", "Statement": [
+                    {"Effect": "Allow", "Principal": {"AWS": "arn:aws:iam::210987654321:root"}, "Action": "sts:AssumeRole"}]},
+            },
+        ],
+        "CustomerPolicies": [
+            {   # ⚠️ *:*
+                "PolicyName": "legacy-full-access",
+                "Arn": "arn:aws:iam::123456789012:policy/legacy-full-access",
+                "AttachmentCount": 2,
+                "Document": {"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]},
+            },
+            {   # ✅ política restrita
+                "PolicyName": "s3-read-reports",
+                "Arn": "arn:aws:iam::123456789012:policy/s3-read-reports",
+                "AttachmentCount": 1,
+                "Document": {"Version": "2012-10-17", "Statement": [
+                    {"Effect": "Allow", "Action": ["s3:GetObject"], "Resource": "arn:aws:s3:::reports/*"}]},
+            },
+        ],
+        # Formato do credential report do IAM (campos relevantes)
+        "CredentialReport": [
+            {"user": "<root_account>", "user_creation_time": "2022-03-01T00:00:00+00:00",
+             "password_enabled": "not_supported", "password_last_used": "2024-11-30T09:00:00+00:00",
+             "mfa_active": "false",                                   # ⚠️ root sem MFA
+             "access_key_1_active": "true", "access_key_1_last_rotated": "2022-03-01T00:00:00+00:00",  # ⚠️ chave do root
+             "access_key_1_last_used_date": "2024-10-01T00:00:00+00:00",
+             "access_key_2_active": "false", "access_key_2_last_rotated": "N/A", "access_key_2_last_used_date": "N/A"},
+            {"user": "admin-user", "user_creation_time": "2023-01-15T10:00:00+00:00",
+             "password_enabled": "true", "password_last_used": "2024-12-01T08:00:00+00:00",
+             "mfa_active": "false",
+             "access_key_1_active": "true", "access_key_1_last_rotated": "2023-01-15T10:00:00+00:00",  # ⚠️ chave antiga
+             "access_key_1_last_used_date": "N/A",                                                       # ⚠️ nunca usada
+             "access_key_2_active": "false", "access_key_2_last_rotated": "N/A", "access_key_2_last_used_date": "N/A"},
+        ],
         "PasswordPolicy": "Not configured",  # ⚠️ vulnerabilidade
     },
     "EC2": {

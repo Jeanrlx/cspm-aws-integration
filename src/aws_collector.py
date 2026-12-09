@@ -65,6 +65,10 @@ def collect_iam(session):
         # Políticas inline
         inline = iam.list_user_policies(UserName=user["UserName"])["PolicyNames"]
         user_data["InlinePolicies"] = inline
+        user_data["InlinePolicyDocuments"] = {
+            name: iam.get_user_policy(UserName=user["UserName"], PolicyName=name)["PolicyDocument"]
+            for name in inline
+        }
 
         # Políticas gerenciadas
         attached = iam.list_attached_user_policies(UserName=user["UserName"])["AttachedPolicies"]
@@ -86,6 +90,21 @@ def collect_iam(session):
         for r in roles
     ]
 
+    # Políticas gerenciadas pelo cliente (documento da versão padrão)
+    data["CustomerPolicies"] = []
+    for pol in iam.get_paginator("list_policies").paginate(Scope="Local"):
+        for p in pol["Policies"]:
+            doc = iam.get_policy_version(PolicyArn=p["Arn"], VersionId=p["DefaultVersionId"])["PolicyVersion"]["Document"]
+            data["CustomerPolicies"].append({
+                "PolicyName": p["PolicyName"],
+                "Arn": p["Arn"],
+                "AttachmentCount": p.get("AttachmentCount", 0),
+                "Document": doc,
+            })
+
+    # Credential report: root, idade das chaves e credenciais sem uso
+    data["CredentialReport"] = collect_credential_report(iam)
+
     # Password Policy
     try:
         policy = iam.get_account_password_policy()["PasswordPolicy"]
@@ -94,6 +113,19 @@ def collect_iam(session):
         data["PasswordPolicy"] = "Not configured"
 
     return data
+
+
+def collect_credential_report(iam, wait=2, tries=10):
+    """Gera e lê o credential report (CSV com root e todos os usuários)."""
+    import csv
+    import io
+    import time
+    for _ in range(tries):
+        if iam.generate_credential_report()["State"] == "COMPLETE":
+            break
+        time.sleep(wait)
+    content = iam.get_credential_report()["Content"].decode("utf-8")
+    return list(csv.DictReader(io.StringIO(content)))
 
 
 # ─────────────────────────────────────────────

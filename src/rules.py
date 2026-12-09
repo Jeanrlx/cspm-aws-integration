@@ -9,7 +9,11 @@ Benchmark v5.0.0, conforme a tabela de mapeamento da documentação da AWS.
 Regras sem referência oficial são marcadas como "boa prática".
 """
 
+from datetime import datetime, timezone
+
 ADMIN_PORTS = {22: "SSH", 3389: "RDP"}
+KEY_MAX_AGE_DAYS = 90      # Security Hub IAM.3
+UNUSED_DAYS = 45           # Security Hub IAM.22
 SEVERITY_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
 
 
@@ -26,9 +30,60 @@ def _finding(rule_id, service, severity, resource, title, detail, remediation, r
     }
 
 
+# ── Helpers de IAM ───────────────────────────
+
+def _date(v):
+    if not v or v in ("N/A", "no_information", "not_supported"):
+        return None
+    try:
+        return datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _days(since, now):
+    d = _date(since)
+    return None if d is None else (now - d).days
+
+
+def _as_list(x):
+    return x if isinstance(x, list) else [x]
+
+
+def _full_admin(doc):
+    """True se algum statement Allow concede Action '*' em Resource '*'."""
+    for st in _as_list((doc or {}).get("Statement", [])):
+        if st.get("Effect") == "Allow" and "*" in _as_list(st.get("Action", [])) \
+                and "*" in _as_list(st.get("Resource", [])):
+            return True
+    return False
+
+
+def _trust_issues(role):
+    """Problemas no trust policy: qualquer conta (*) ou outra conta sem ExternalId."""
+    own = role.get("Arn", "::::").split(":")[4]
+    out = []
+    for st in _as_list((role.get("AssumeRolePolicyDocument") or {}).get("Statement", [])):
+        if st.get("Effect") != "Allow":
+            continue
+        pr = st.get("Principal")
+        aws = _as_list(pr.get("AWS", [])) if isinstance(pr, dict) else _as_list(pr)
+        cond = st.get("Condition") or {}
+        if "*" in aws and not cond:
+            out.append(("public", "*"))
+            continue
+        has_ext = any("sts:ExternalId" in v for v in cond.values() if isinstance(v, dict))
+        for a in aws:
+            acct = a.split(":")[4] if a.startswith("arn:") else a
+            if acct.isdigit() and acct != own and not has_ext:
+                out.append(("cross", acct))
+    return out
+
+
 # ── IAM ──────────────────────────────────────
 
-def check_iam(iam):
+def check_iam(iam, now=None):
+    now = now or datetime.now(timezone.utc)
     out = []
     for u in iam.get("Users", []):
         name = u.get("UserName")
@@ -48,6 +103,22 @@ def check_iam(iam):
                 "Permissão total anexada diretamente ao usuário.",
                 "Aplicar menor privilégio: trocar por política restrita ou role assumida quando necessário.",
             ))
+        if "AWSCloudShellFullAccess" in u.get("AttachedPolicies", []):
+            out.append(_finding(
+                "IAM-CLOUDSHELL", "IAM", "LOW", f"user/{name}",
+                "Usuário com AWSCloudShellFullAccess",
+                "Permite subir e baixar arquivos pelo CloudShell, um caminho para exfiltração.",
+                "Remover a política e dar acesso ao CloudShell só a quem precisa, com política restrita.",
+                "Security Hub IAM.27 · CIS 1.21",
+            ))
+        for pname, doc in (u.get("InlinePolicyDocuments") or {}).items():
+            if _full_admin(doc):
+                out.append(_finding(
+                    "IAM-INLINE-ADMIN", "IAM", "HIGH", f"user/{name}",
+                    f"Política inline com acesso total (*:*): {pname}",
+                    "Statement Allow com Action '*' e Resource '*' direto no usuário.",
+                    "Apagar a política inline e conceder só as ações necessárias via grupo.",
+                ))
         if u.get("AttachedPolicies") or u.get("InlinePolicies"):
             out.append(_finding(
                 "IAM-DIRECT", "IAM", "LOW", f"user/{name}",
@@ -83,6 +154,88 @@ def check_iam(iam):
                 "Definir PasswordReusePrevention (ex.: 24).",
                 "Security Hub IAM.16 · CIS 1.8",
             ))
+    # Políticas do cliente com *:*
+    for pol in iam.get("CustomerPolicies", []):
+        if _full_admin(pol.get("Document")):
+            out.append(_finding(
+                "IAM-POLICY-ADMIN", "IAM", "HIGH", pol.get("PolicyName"),
+                "Política gerenciada com acesso total (*:*)",
+                f"Anexada a {pol.get('AttachmentCount', 0)} identidade(s).",
+                "Reescrever com as ações e recursos realmente usados (IAM Access Analyzer ajuda a gerar).",
+                "Security Hub IAM.1",
+            ))
+
+    # Trust policy das roles
+    for role in iam.get("Roles", []):
+        for kind, who in _trust_issues(role):
+            if kind == "public":
+                out.append(_finding(
+                    "IAM-TRUST-PUBLIC", "IAM", "CRITICAL", f"role/{role['RoleName']}",
+                    "Role pode ser assumida por qualquer conta AWS",
+                    "Trust policy com Principal '*' e sem Condition.",
+                    "Restringir o Principal às contas ou serviços esperados.",
+                ))
+            else:
+                out.append(_finding(
+                    "IAM-TRUST-EXTID", "IAM", "MEDIUM", f"role/{role['RoleName']}",
+                    f"Role confia em outra conta ({who}) sem ExternalId",
+                    "Acesso entre contas sem sts:ExternalId fica exposto ao problema do confused deputy.",
+                    "Exigir sts:ExternalId na Condition quando a conta é de terceiro.",
+                ))
+
+    # Credential report: root, idade de chaves, credenciais sem uso
+    for row in iam.get("CredentialReport", []):
+        who = row.get("user")
+        if who == "<root_account>":
+            if row.get("mfa_active") != "true":
+                out.append(_finding(
+                    "IAM-ROOT-MFA", "IAM", "CRITICAL", "root",
+                    "Usuário root sem MFA",
+                    "A conta mais poderosa entra só com senha.",
+                    "Ativar MFA (de preferência hardware) no root.",
+                    "Security Hub IAM.9 · CIS 1.4",
+                ))
+            if "true" in (row.get("access_key_1_active"), row.get("access_key_2_active")):
+                out.append(_finding(
+                    "IAM-ROOT-KEYS", "IAM", "CRITICAL", "root",
+                    "Usuário root com access key ativa",
+                    "Chave programática do root não pode ter o acesso restringido.",
+                    "Apagar as access keys do root e usar usuários ou roles.",
+                    "Security Hub IAM.4 · CIS 1.3",
+                ))
+            continue
+        for n in ("1", "2"):
+            if row.get(f"access_key_{n}_active") != "true":
+                continue
+            age = _days(row.get(f"access_key_{n}_last_rotated"), now)
+            if age is not None and age > KEY_MAX_AGE_DAYS:
+                out.append(_finding(
+                    "IAM-KEY-AGE", "IAM", "MEDIUM", f"user/{who}",
+                    f"Access key {n} sem rotação há {age} dias",
+                    f"Limite recomendado: {KEY_MAX_AGE_DAYS} dias.",
+                    "Criar chave nova, trocar nos sistemas e desativar a antiga.",
+                    "Security Hub IAM.3 · CIS 1.13",
+                ))
+            used = _days(row.get(f"access_key_{n}_last_used_date"), now)
+            if (used is None and age is not None and age > UNUSED_DAYS) or (used or 0) > UNUSED_DAYS:
+                out.append(_finding(
+                    "IAM-KEY-UNUSED", "IAM", "LOW", f"user/{who}",
+                    f"Access key {n} ativa e sem uso há mais de {UNUSED_DAYS} dias",
+                    "Credencial esquecida é alvo fácil se vazar.",
+                    "Desativar e depois apagar a chave.",
+                    "Security Hub IAM.22 · CIS 1.11",
+                ))
+        if row.get("password_enabled") == "true":
+            used = _days(row.get("password_last_used"), now)
+            created = _days(row.get("user_creation_time"), now)
+            if (used is None and (created or 0) > UNUSED_DAYS) or (used or 0) > UNUSED_DAYS:
+                out.append(_finding(
+                    "IAM-PW-UNUSED", "IAM", "LOW", f"user/{who}",
+                    f"Senha de console sem uso há mais de {UNUSED_DAYS} dias",
+                    "Acesso ao console que ninguém usa.",
+                    "Remover o login de console do usuário.",
+                    "Security Hub IAM.22 · CIS 1.11",
+                ))
     return out
 
 
@@ -265,7 +418,11 @@ def evaluate(snapshot: dict) -> dict:
         if not isinstance(data, dict) or "error" in data:
             skipped.append(service)
             continue
-        findings.extend(fn(data))
+        if service == "IAM":
+            now = _date(snapshot.get("collected_at")) or datetime.now(timezone.utc)
+            findings.extend(fn(data, now))
+        else:
+            findings.extend(fn(data))
     findings.sort(key=lambda f: (SEVERITY_ORDER[f["severity"]], f["service"]))
     summary = {s: sum(f["severity"] == s for f in findings) for s in SEVERITY_ORDER}
     return {

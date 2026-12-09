@@ -13,7 +13,10 @@
         "iam:ListAttachedUserPolicies",
         "iam:GetAccountPasswordPolicy",
         "iam:GenerateCredentialReport",
-        "iam:GetCredentialReport"
+        "iam:GetCredentialReport",
+        "iam:ListPolicies",
+        "iam:GetPolicyVersion",
+        "iam:GetUserPolicy"
       ],
       "Resource": "*"
     },
