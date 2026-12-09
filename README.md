@@ -1,6 +1,6 @@
 # CSPM AWS · configuração incorreta e ameaças em nuvem
 
-Projeto acadêmico em equipe da graduação em Defesa Cibernética da FIAP, reformulado depois por Jean Rodrigues.
+Projeto acadêmico de Jean Rodrigues na graduação em Defesa Cibernética da FIAP, depois reformulado e ampliado.
 
 Verifica a configuração de segurança de uma conta AWS (com foco em IAM) e procura sinais de ataque nos eventos do CloudTrail. O resultado sai no terminal e num painel HTML.
 
@@ -110,7 +110,6 @@ tests/                      testes
 config/                     política IAM só leitura
 ```
 
-## Equipe
+## Autor
 
-Projeto original desenvolvido em equipe na FIAP: [nomes da equipe].
-Reformulação (regras, detecção em logs, painel e testes): Jean Rodrigues · [@Jeanrlx](https://github.com/Jeanrlx)
+Jean Rodrigues · [@Jeanrlx](https://github.com/Jeanrlx). Versão original feita na FIAP; reformulação com regras próprias, detecção em logs, painel e testes.

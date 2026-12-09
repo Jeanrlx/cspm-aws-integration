@@ -79,7 +79,7 @@ summary{grid-template-columns:72px 1fr}.svc,.res{display:none}.meta{text-align:l
   <div>
     <h1>AWS · postura e ameaças</h1>
     <div class="sub">Configuração de IAM, EC2, S3, CloudTrail e RDS, mais detecção de ameaças nos logs do CloudTrail</div>
-    <span class="tag">Projeto acadêmico em equipe · FIAP</span>__DEMO_TAG__
+    <span class="tag">Projeto acadêmico · FIAP</span>__DEMO_TAG__
   </div>
   <div class="meta">região __REGION__<br>coleta __COLLECTED__</div>
 </header>
