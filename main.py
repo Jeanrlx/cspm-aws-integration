@@ -21,6 +21,9 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 from aws_collector import collect_all
 from rules import evaluate
 import report_html
+import log_detector
+
+SAMPLE_LOGS = Path(__file__).parent / "samples" / "cloudtrail_ataque_simulado.json"
 
 # ─────────────────────────────────────────────
 # Dados mock para testes sem credenciais AWS
@@ -130,7 +133,7 @@ MOCK_DATA = {
 
 
 def main():
-    parser = argparse.ArgumentParser(description="CSPM AWS → CrewAI Integration")
+    parser = argparse.ArgumentParser(description="CSPM AWS: postura de configuração + detecção em logs do CloudTrail")
     parser.add_argument("--mock", action="store_true", help="Usa dados mock (sem credenciais AWS)")
     parser.add_argument("--file", type=str, help="Carrega snapshot de um arquivo JSON")
     parser.add_argument("--collect-only", action="store_true", help="Só coleta dados da AWS, não envia ao CrewAI")
@@ -138,6 +141,9 @@ def main():
     parser.add_argument("--profile", type=str, help="AWS CLI profile name")
     parser.add_argument("--check-crew", action="store_true", help="Verifica se o crew está online")
     parser.add_argument("--ai", action="store_true", help="Também envia o snapshot ao agente CrewAI (opcional)")
+    parser.add_argument("--logs", type=str, help="Arquivo de eventos do CloudTrail (JSON com 'Records')")
+    parser.add_argument("--logs-hours", type=int, default=24, help="Horas de eventos lidos via LookupEvents na coleta real")
+    parser.add_argument("--no-logs", action="store_true", help="Não analisa logs do CloudTrail")
     parser.add_argument("--html", type=str, default="cspm_report.html", help="Caminho do painel HTML gerado")
     args = parser.parse_args()
 
@@ -183,12 +189,38 @@ def main():
         print(f"✅ Snapshot salvo em {filename}")
         return
 
-    # Avaliação determinística (não precisa de token nem internet)
+    # 1. Postura: avaliação determinística (não precisa de token nem internet)
     result = evaluate(aws_data)
-    print(f"\n{result['total']} findings: " + ", ".join(f"{k}={v}" for k, v in result["summary"].items()))
+    print(f"\n[Postura] {result['total']} findings: " + ", ".join(f"{k}={v}" for k, v in result["summary"].items()))
     for f in result["findings"]:
         print(f"  [{f['severity']:<8}] {f['service']:<10} {f['title']} ({f['resource']})")
-    report_html.save(result, args.html, demo=args.mock)
+
+    # 2. Ameaças: detecção em eventos do CloudTrail
+    logs = None
+    if not args.no_logs:
+        try:
+            if args.logs or args.mock:
+                path = args.logs or SAMPLE_LOGS
+                print(f"\nLendo eventos do CloudTrail de {path}")
+                records = log_detector.load_file(path)
+            else:
+                from aws_collector import get_session
+                print(f"\nLendo eventos do CloudTrail das últimas {args.logs_hours}h (LookupEvents)...")
+                records = log_detector.collect_events(get_session(args.profile, args.region), args.logs_hours)
+            logs = log_detector.detect(records)
+            # Liga alerta de log a finding de configuração no mesmo recurso
+            for a in logs["alerts"]:
+                for f in result["findings"]:
+                    if a.get("resource") == f["resource"] and a.get("posture_rule") in (None, f["rule_id"]):
+                        a["related"] = f["title"]
+                        break
+            print(f"[Ameaças] {logs['events_analyzed']} eventos, {logs['total']} alertas")
+            for a in logs["alerts"]:
+                print(f"  {a['time']} [{a['severity']:<8}] {a['title']} · {a['technique']} · {a['actor']} @ {a['source_ip']}")
+        except Exception as e:
+            print(f"  ⚠️  Não foi possível analisar logs: {e}")
+
+    report_html.save(result, args.html, demo=args.mock, logs=logs)
     print(f"\n✅ Painel salvo em {args.html}")
 
     # Opcional: resumo em linguagem natural pelo agente CrewAI

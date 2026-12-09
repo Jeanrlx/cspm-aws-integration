@@ -17,6 +17,14 @@ def get_session(profile_name=None, region="us-east-1"):
     return boto3.Session(region_name=region)
 
 
+def _paginate(client, method, key):
+    """Junta todas as páginas de uma chamada List/Describe."""
+    items = []
+    for page in client.get_paginator(method).paginate():
+        items.extend(page.get(key, []))
+    return items
+
+
 # ─────────────────────────────────────────────
 # IAM
 # ─────────────────────────────────────────────
@@ -26,7 +34,7 @@ def collect_iam(session):
     data = {}
 
     # Usuários IAM
-    users = iam.list_users()["Users"]
+    users = _paginate(iam, "list_users", "Users")
     enriched_users = []
     for user in users:
         user_data = {
@@ -67,7 +75,7 @@ def collect_iam(session):
     data["Users"] = enriched_users
 
     # Roles IAM
-    roles = iam.list_roles()["Roles"]
+    roles = _paginate(iam, "list_roles", "Roles")
     data["Roles"] = [
         {
             "RoleName": r["RoleName"],
@@ -97,7 +105,7 @@ def collect_ec2(session):
     data = {}
 
     # Security Groups
-    sgs = ec2.describe_security_groups()["SecurityGroups"]
+    sgs = _paginate(ec2, "describe_security_groups", "SecurityGroups")
     data["SecurityGroups"] = [
         {
             "GroupId": sg["GroupId"],
@@ -111,7 +119,7 @@ def collect_ec2(session):
     ]
 
     # Instâncias EC2
-    reservations = ec2.describe_instances()["Reservations"]
+    reservations = _paginate(ec2, "describe_instances", "Reservations")
     instances = []
     for r in reservations:
         for i in r["Instances"]:
@@ -130,7 +138,7 @@ def collect_ec2(session):
     data["Instances"] = instances
 
     # VPCs
-    vpcs = ec2.describe_vpcs()["Vpcs"]
+    vpcs = _paginate(ec2, "describe_vpcs", "Vpcs")
     data["VPCs"] = [
         {
             "VpcId": v["VpcId"],
@@ -234,7 +242,7 @@ def collect_cloudtrail(session):
 
 def collect_rds(session):
     rds = session.client("rds")
-    instances = rds.describe_db_instances()["DBInstances"]
+    instances = _paginate(rds, "describe_db_instances", "DBInstances")
     return {
         "DBInstances": [
             {

@@ -1,0 +1,951 @@
+{
+  "Records": [
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "AssumedRole",
+        "principalId": "AROAEXAMPLE:ci-deploy",
+        "arn": "arn:aws:sts::123456789012:assumed-role/ci-deploy/session",
+        "accountId": "123456789012",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "ci-deploy",
+            "arn": "arn:aws:iam::123456789012:role/ci-deploy"
+          }
+        }
+      },
+      "eventTime": "2026-11-14T01:30:00Z",
+      "eventSource": "ec2.amazonaws.com",
+      "eventName": "DescribeInstances",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "54.240.197.1",
+      "userAgent": "aws-cli/2.15",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "acee8c05-9574-54df-b1a9-9de2d3dd7b1a",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAOPSCARLAXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/ops-carla",
+        "accountId": "123456789012",
+        "userName": "ops-carla"
+      },
+      "eventTime": "2026-11-14T01:40:00Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Success"
+      },
+      "eventID": "e009e661-98d8-5656-aade-7807feb8f3b8",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "Yes"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDAOPSCARLAXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/ops-carla",
+        "accountId": "123456789012",
+        "userName": "ops-carla"
+      },
+      "eventTime": "2026-11-14T01:41:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "ListBuckets",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "192.0.2.10",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "47ba7563-b027-57f3-999f-23d2f352e228",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:10:00Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "0d11d557-018c-502c-9f0c-25f5cffefc2c",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:10:20Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "794ce5de-9885-510f-8cdf-76d23ab2fd15",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:10:40Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "4b5848b4-89a1-54a1-bce2-46b465a4a938",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:11:00Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "6af89afd-b1c8-5814-98e2-13836b322e3f",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:11:20Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "05b2c2fb-af17-519c-a246-c2c4b04acc79",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:11:40Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "dac02436-2857-5af7-a2d0-5dacb1ff6307",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:12:00Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "09a0de8b-4368-533d-8a87-867f2152d287",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:12:20Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "01abd6b7-97f7-5046-ba93-d62587b98008",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:12:40Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "5fac46ca-988b-5c83-a2de-6db4e0ba5d75",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:13:00Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "d5c6e755-c64a-58a6-b163-c41f7bf278ef",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:13:20Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "eaee1319-45b6-5cd4-8170-f972f6761356",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:13:40Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Failure"
+      },
+      "eventID": "720f9b89-49a1-594d-8d72-1034f36d51dd",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "",
+      "errorMessage": "Failed authentication",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:15:00Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Success"
+      },
+      "eventID": "80db462a-89c2-5c43-9a03-49c89719c0dd",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:17:00Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "ListUsers",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "44905804-5eac-5337-b831-222e4d86591e",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "AccessDenied",
+      "errorMessage": "not authorized"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:17:10Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "ListRoles",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "114f2468-870f-5f6e-a466-90102aa57721",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "AccessDenied",
+      "errorMessage": "not authorized"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:17:20Z",
+      "eventSource": "secretsmanager.amazonaws.com",
+      "eventName": "ListSecrets",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "66e33157-61ed-53d5-b64b-8e3fc014e061",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "AccessDenied",
+      "errorMessage": "not authorized"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:17:30Z",
+      "eventSource": "ec2.amazonaws.com",
+      "eventName": "DescribeInstances",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "1402a76e-a266-5e9c-8b78-0717d1e01386",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "Client.UnauthorizedOperation",
+      "errorMessage": "not authorized"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:17:40Z",
+      "eventSource": "rds.amazonaws.com",
+      "eventName": "DescribeDBInstances",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "4f0fdb0e-72a1-51f8-8d41-525655af4c48",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "AccessDenied",
+      "errorMessage": "not authorized"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:17:50Z",
+      "eventSource": "kms.amazonaws.com",
+      "eventName": "ListKeys",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "8be45d17-40b8-5079-9287-9ca997fa2476",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "AccessDenied",
+      "errorMessage": "not authorized"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:18:00Z",
+      "eventSource": "s3.amazonaws.com",
+      "eventName": "ListBuckets",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "29a9e404-82ad-5eee-8a78-27e3c8033239",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:18:10Z",
+      "eventSource": "lambda.amazonaws.com",
+      "eventName": "ListFunctions20150331",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "94cd38fe-29f8-5dde-9684-5b09cfe47e24",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "errorCode": "AccessDenied",
+      "errorMessage": "not authorized"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:20:00Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateUser",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": {
+        "userName": "backup-svc"
+      },
+      "responseElements": {
+        "user": {
+          "userName": "backup-svc"
+        }
+      },
+      "eventID": "9ba4c2fc-aceb-5083-b90d-60381ecb36be",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:20:40Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "AttachUserPolicy",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": {
+        "userName": "backup-svc",
+        "policyArn": "arn:aws:iam::aws:policy/AdministratorAccess"
+      },
+      "responseElements": null,
+      "eventID": "ec13feba-cbc5-52b0-8297-13b25d852d16",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDADEVANAXXXXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/dev-ana",
+        "accountId": "123456789012",
+        "userName": "dev-ana"
+      },
+      "eventTime": "2026-11-14T02:21:15Z",
+      "eventSource": "iam.amazonaws.com",
+      "eventName": "CreateAccessKey",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": {
+        "userName": "backup-svc"
+      },
+      "responseElements": {
+        "accessKey": {
+          "userName": "backup-svc",
+          "accessKeyId": "AKIAEXAMPLEBACKUP01",
+          "status": "Active"
+        }
+      },
+      "eventID": "f6964c53-e4fc-5bb5-9c00-68d7e6d1d722",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDABACKUPSVCXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/backup-svc",
+        "accountId": "123456789012",
+        "userName": "backup-svc"
+      },
+      "eventTime": "2026-11-14T02:24:00Z",
+      "eventSource": "ec2.amazonaws.com",
+      "eventName": "AuthorizeSecurityGroupIngress",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "aws-cli/2.15",
+      "requestParameters": {
+        "groupId": "sg-0abc123",
+        "ipPermissions": {
+          "items": [
+            {
+              "ipProtocol": "tcp",
+              "fromPort": 22,
+              "toPort": 22,
+              "ipRanges": {
+                "items": [
+                  {
+                    "cidrIp": "0.0.0.0/0"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "responseElements": null,
+      "eventID": "c19c8d0f-6df4-5d6a-9740-7e14048e194e",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "IAMUser",
+        "principalId": "AIDABACKUPSVCXXXXXXX",
+        "arn": "arn:aws:iam::123456789012:user/backup-svc",
+        "accountId": "123456789012",
+        "userName": "backup-svc"
+      },
+      "eventTime": "2026-11-14T02:26:00Z",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "eventName": "StopLogging",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "203.0.113.45",
+      "userAgent": "aws-cli/2.15",
+      "requestParameters": {
+        "name": "arn:aws:cloudtrail:us-east-1:123456789012:trail/management-events"
+      },
+      "responseElements": null,
+      "eventID": "ea9eaf54-8d38-5304-a3fd-1b3eb3ddf4a4",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "AssumedRole",
+        "principalId": "AROAEXAMPLE:ci-deploy",
+        "arn": "arn:aws:sts::123456789012:assumed-role/ci-deploy/session",
+        "accountId": "123456789012",
+        "sessionContext": {
+          "sessionIssuer": {
+            "type": "Role",
+            "userName": "ci-deploy",
+            "arn": "arn:aws:iam::123456789012:role/ci-deploy"
+          }
+        }
+      },
+      "eventTime": "2026-11-14T03:10:00Z",
+      "eventSource": "ec2.amazonaws.com",
+      "eventName": "DescribeInstances",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "54.240.197.1",
+      "userAgent": "aws-cli/2.15",
+      "requestParameters": null,
+      "responseElements": null,
+      "eventID": "635623e5-3da8-5906-94f3-9bca6fb636e6",
+      "readOnly": true,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "123456789012",
+        "arn": "arn:aws:iam::123456789012:root",
+        "accountId": "123456789012",
+        "accessKeyId": ""
+      },
+      "eventTime": "2026-11-14T08:30:00Z",
+      "eventSource": "signin.amazonaws.com",
+      "eventName": "ConsoleLogin",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "198.51.100.7",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": null,
+      "responseElements": {
+        "ConsoleLogin": "Success"
+      },
+      "eventID": "6319d3bd-5a30-54aa-a4eb-bae8e87cfaba",
+      "readOnly": false,
+      "eventType": "AwsConsoleSignIn",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management",
+      "additionalEventData": {
+        "MobileVersion": "No",
+        "MFAUsed": "No"
+      }
+    },
+    {
+      "eventVersion": "1.09",
+      "userIdentity": {
+        "type": "Root",
+        "principalId": "123456789012",
+        "arn": "arn:aws:iam::123456789012:root",
+        "accountId": "123456789012",
+        "accessKeyId": ""
+      },
+      "eventTime": "2026-11-14T08:33:00Z",
+      "eventSource": "cloudtrail.amazonaws.com",
+      "eventName": "StartLogging",
+      "awsRegion": "us-east-1",
+      "sourceIPAddress": "198.51.100.7",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+      "requestParameters": {
+        "name": "arn:aws:cloudtrail:us-east-1:123456789012:trail/management-events"
+      },
+      "responseElements": null,
+      "eventID": "f546fa29-69dc-5d32-b0a6-b2f43b42b466",
+      "readOnly": false,
+      "eventType": "AwsApiCall",
+      "managementEvent": true,
+      "recipientAccountId": "123456789012",
+      "eventCategory": "Management"
+    }
+  ]
+}

@@ -14,8 +14,8 @@ TEMPLATE = """<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CSPM AWS · relatório</title>
-<meta name="claude:search" content="Painel de relatório de postura de segurança em nuvem AWS (CSPM) com dados de exemplo. Mostra findings por severidade e por serviço (IAM, EC2, S3, CloudTrail, RDS), com filtro, detalhe, correção e referência ao CIS AWS Foundations Benchmark. Layout escuro e claro, em português.">
+<title>AWS · postura e ameaças</title>
+<meta name="claude:search" content="Painel de segurança em nuvem AWS com dados de exemplo: postura de configuração (CSPM) por severidade e serviço, com referência ao CIS AWS Foundations Benchmark, e detecção de ameaças em eventos do CloudTrail numa linha do tempo com técnicas do MITRE ATT&CK. Layout escuro e claro, em português.">
 <style>
 :root{--bg:#fafafa;--fg:#111;--mut:#666;--line:#e3e3e3;--card:#fff;
 --crit:#c62828;--high:#e65100;--med:#b8860b;--low:#607d8b}
@@ -55,6 +55,19 @@ summary::-webkit-details-marker{display:none}
 .res{font:12px ui-monospace,Menlo,monospace;color:var(--mut);text-align:right;overflow-wrap:anywhere}
 .body{border-top:1px solid var(--line);padding:12px 0 16px;display:grid;gap:6px;font-size:14px}
 .body em{font-style:normal;color:var(--mut);display:inline-block;min-width:96px}
+.flow{flex-direction:column;align-items:flex-start}
+.flow div{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.lead{color:var(--mut);font-size:14px;margin:-4px 0 14px}
+.tl{position:relative;display:grid;gap:10px;padding-left:22px}
+.tl:before{content:"";position:absolute;left:6px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.tl details{position:relative}
+.tl details:before{content:"";position:absolute;left:-21px;top:18px;width:12px;height:12px;border-radius:50%;background:var(--dot);border:2px solid var(--bg)}
+.tl summary{grid-template-columns:52px 84px 1fr auto}
+.when{font:13px ui-monospace,Menlo,monospace;color:var(--mut)}
+.ttp{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--fg);white-space:nowrap}
+.rel{color:var(--fg);border-left:3px solid var(--high);padding-left:10px}
+.body ol{margin:4px 0 0;padding-left:18px;font:12px ui-monospace,Menlo,monospace;color:var(--mut)}
+@media (max-width:720px){.tl summary{grid-template-columns:44px 72px minmax(0,1fr)}.tl .ttp{display:none}}
 footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
 @media (max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)}.kpi.ALL{grid-column:span 2}
 summary{grid-template-columns:72px 1fr}.svc,.res{display:none}.meta{text-align:left}}
@@ -64,26 +77,28 @@ summary{grid-template-columns:72px 1fr}.svc,.res{display:none}.meta{text-align:l
 <main>
 <header>
   <div>
-    <h1>CSPM AWS · relatório de postura</h1>
-    <div class="sub">Verificação de configuração de segurança em IAM, EC2, S3, CloudTrail e RDS</div>
+    <h1>AWS · postura e ameaças</h1>
+    <div class="sub">Configuração de IAM, EC2, S3, CloudTrail e RDS, mais detecção de ameaças nos logs do CloudTrail</div>
     <span class="tag">Projeto acadêmico em equipe · FIAP</span>__DEMO_TAG__
   </div>
   <div class="meta">região __REGION__<br>coleta __COLLECTED__</div>
 </header>
 
 <div class="flow" aria-label="Fluxo">
-  <span>conta AWS</span>→<span>boto3 (somente leitura)</span>→<span>snapshot JSON</span>→<span>regras</span>→<span>este relatório</span>
+  <div><span>configuração da conta</span>→<span>boto3 (somente leitura)</span>→<span>17 regras de postura</span>→<span>painel</span></div>
+  <div><span>eventos do CloudTrail</span>→<span>arquivo ou LookupEvents</span>→<span>regras de detecção</span>→<span>painel</span></div>
 </div>
 
 <div class="kpis" role="group" aria-label="Filtrar por severidade">__KPIS__</div>
 
-<h2>Por serviço</h2>
+<h2>Postura · por serviço</h2>
 <div class="bars">__BARS__</div>
 
-<h2>Findings <span id="count"></span></h2>
+<h2>Postura · findings <span id="count"></span></h2>
 <div class="list" id="list">__ITEMS__</div>
+__LOGS__
 
-<footer>Severidades definidas pelo projeto. Referências: controles do AWS Security Hub e CIS AWS Foundations Benchmark v5.0.0; "Boa prática" indica regra sem controle equivalente.__SKIPPED__</footer>
+<footer>Severidades definidas pelo projeto. Postura: controles do AWS Security Hub e CIS AWS Foundations Benchmark v5.0.0; "Boa prática" indica regra sem controle equivalente. Ameaças: técnicas do MITRE ATT&amp;CK (Cloud).__SKIPPED__</footer>
 </main>
 <script>
 (function(){
@@ -103,7 +118,7 @@ def _e(s):
     return html.escape(str(s if s is not None else "—"))
 
 
-def render(result: dict, demo: bool = False) -> str:
+def render(result: dict, demo: bool = False, logs: dict = None) -> str:
     sevs = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
     kpis = [f'<button class="kpi ALL" data-sev="ALL"><b>{result["total"]}</b><small>Total</small></button>']
     kpis += [
@@ -151,12 +166,48 @@ def render(result: dict, demo: bool = False) -> str:
             .replace("__KPIS__", "".join(kpis))
             .replace("__BARS__", "".join(bars))
             .replace("__ITEMS__", "".join(items))
-            .replace("__SKIPPED__", skipped))
+            .replace("__SKIPPED__", skipped)
+            .replace("__LOGS__", render_logs(logs, demo)))
 
 
-def save(result: dict, path: str, demo: bool = False) -> str:
+SEV_VAR = {"CRITICAL": "--crit", "HIGH": "--high", "MEDIUM": "--med", "LOW": "--low"}
+
+
+def render_logs(logs, demo=False):
+    if not logs:
+        return ""
+    a, b = logs["period"]
+    counts = ", ".join(f'{logs["summary"][s]} {SEV_LABEL[s].lower()}' for s in SEV_LABEL if logs["summary"][s])
+    lead = (f'{logs["events_analyzed"]} eventos{" de exemplo" if demo else ""} entre '
+            f'{_e((a or "")[:16].replace("T", " "))} e {_e((b or "")[:16].replace("T", " "))} UTC · '
+            f'{logs["total"]} alertas ({counts or "nenhum"})')
+    items = []
+    for al in logs["alerts"]:
+        evs = "".join(f"<li>{_e(x)}</li>" for x in al["events"][:15])
+        more = f"<li>… +{len(al['events']) - 15}</li>" if len(al["events"]) > 15 else ""
+        rel = (f'<div class="rel">Ligado ao finding de postura: {_e(al["related"])}</div>'
+               if al.get("related") else "")
+        items.append(
+            f'<details style="--dot:var({SEV_VAR[al["severity"]]})"><summary>'
+            f'<span class="when">{_e(al["time"][11:16])}</span>'
+            f'<span class="sev {al["severity"]}-bg">{SEV_LABEL[al["severity"]]}</span>'
+            f'<span>{_e(al["title"])}</span>'
+            f'<span class="ttp">{_e(al["technique"].split(" ")[0])}</span></summary>'
+            f'<div class="body">'
+            f'<div><em>Quem</em>{_e(al["actor"])} · {_e(al["source_ip"])}</div>'
+            f'<div><em>Detalhe</em>{_e(al["detail"])}</div>'
+            f'<div><em>MITRE</em>{_e(al["technique"])}</div>{rel}'
+            f'<div><em>Eventos</em><ol>{evs}{more}</ol></div>'
+            f'</div></details>'
+        )
+    body = "".join(items) or '<p class="lead">Nenhum alerta no período.</p>'
+    return (f'<h2>Ameaças · linha do tempo do CloudTrail</h2><p class="lead">{lead}</p>'
+            f'<div class="tl">{body}</div>')
+
+
+def save(result: dict, path: str, demo: bool = False, logs: dict = None) -> str:
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write(render(result, demo=demo))
+        fh.write(render(result, demo=demo, logs=logs))
     return path
 
 
