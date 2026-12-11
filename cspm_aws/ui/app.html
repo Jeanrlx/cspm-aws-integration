@@ -311,7 +311,7 @@ async function loadProfiles() {
   try {
     const {profiles} = await api("/api/profiles");
     for (const p of profiles) sel.append(el("option", {value: p, text: p}));
-    if (profiles.includes("cspm-lab")) sel.value = "cspm-lab";
+    if (profiles.includes("default")) sel.value = "default";
     else if (profiles.length) sel.value = profiles[0];
     $("profHint").textContent = profiles.length ? profiles.length + " perfil(is) encontrado(s) no AWS CLI."
       : "Nenhum perfil encontrado. Configure um com aws configure --profile nome.";
