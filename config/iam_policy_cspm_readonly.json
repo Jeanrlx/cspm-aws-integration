@@ -2,69 +2,68 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "CSPMReadOnlyIAM",
+      "Sid": "CspmIam",
       "Effect": "Allow",
       "Action": [
-        "iam:ListUsers",
-        "iam:ListRoles",
-        "iam:ListMFADevices",
-        "iam:ListAccessKeys",
-        "iam:ListUserPolicies",
-        "iam:ListAttachedUserPolicies",
+        "iam:GetAccountSummary",
         "iam:GetAccountPasswordPolicy",
         "iam:GenerateCredentialReport",
         "iam:GetCredentialReport",
+        "iam:ListUsers",
+        "iam:ListGroups",
+        "iam:ListRoles",
         "iam:ListPolicies",
         "iam:GetPolicyVersion",
-        "iam:GetUserPolicy"
+        "iam:ListUserPolicies",
+        "iam:GetUserPolicy",
+        "iam:ListGroupsForUser",
+        "iam:ListAttachedUserPolicies",
+        "iam:ListAttachedGroupPolicies",
+        "iam:ListAccessKeys",
+        "iam:ListMFADevices",
+        "iam:ListEntitiesForPolicy"
       ],
       "Resource": "*"
     },
     {
-      "Sid": "CSPMReadOnlyEC2",
-      "Effect": "Allow",
-      "Action": [
-        "ec2:DescribeInstances",
-        "ec2:DescribeSecurityGroups",
-        "ec2:DescribeVpcs",
-        "ec2:DescribeSubnets",
-        "ec2:DescribeNetworkAcls",
-        "ec2:DescribeRouteTables"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Sid": "CSPMReadOnlyS3",
+      "Sid": "CspmS3",
       "Effect": "Allow",
       "Action": [
         "s3:ListAllMyBuckets",
+        "s3:GetAccountPublicAccessBlock",
+        "s3:GetBucketLocation",
         "s3:GetBucketPublicAccessBlock",
-        "s3:GetBucketVersioning",
-        "s3:GetEncryptionConfiguration",
-        "s3:GetBucketLogging",
+        "s3:GetBucketPolicy",
         "s3:GetBucketAcl",
-        "s3:GetBucketPolicy"
+        "s3:GetBucketVersioning",
+        "s3:GetBucketLogging",
+        "s3:GetEncryptionConfiguration"
       ],
       "Resource": "*"
     },
     {
-      "Sid": "CSPMReadOnlyCloudTrail",
+      "Sid": "CspmRegional",
       "Effect": "Allow",
       "Action": [
+        "ec2:DescribeRegions",
+        "ec2:DescribeInstances",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeVpcs",
+        "ec2:DescribeFlowLogs",
+        "ec2:DescribeNetworkAcls",
+        "ec2:GetEbsEncryptionByDefault",
         "cloudtrail:DescribeTrails",
         "cloudtrail:GetTrailStatus",
         "cloudtrail:GetEventSelectors",
-        "cloudtrail:LookupEvents"
-      ],
-      "Resource": "*"
-    },
-    {
-      "Sid": "CSPMReadOnlyRDS",
-      "Effect": "Allow",
-      "Action": [
         "rds:DescribeDBInstances",
-        "rds:DescribeDBClusters",
-        "rds:DescribeDBSnapshots"
+        "kms:ListKeys",
+        "kms:DescribeKey",
+        "kms:GetKeyRotationStatus",
+        "config:DescribeConfigurationRecorders",
+        "config:DescribeConfigurationRecorderStatus",
+        "access-analyzer:ListAnalyzers",
+        "guardduty:ListDetectors",
+        "guardduty:GetDetector"
       ],
       "Resource": "*"
     }

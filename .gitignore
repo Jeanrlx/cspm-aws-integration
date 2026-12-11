@@ -1,22 +1,21 @@
-# Credenciais e configuração local
+# Saídas: podem conter dados reais da conta
+cspm-output/
+inventory-*.json
+*.html
+!cspm_aws/**/*.html
+
+# Credenciais
 .env
-.env.local
-
-# Snapshots e relatórios gerados em runtime (podem conter dados reais da AWS)
-aws_snapshot*.json
-cspm_report*.json
-
-# Ferramentas de desenvolvimento local
-.claude/
+.env.*
 
 # Python
 __pycache__/
 *.py[cod]
-*.pyo
 .venv/
 venv/
-env/
 *.egg-info/
-dist/
 build/
-cspm_report*.html
+dist/
+.pytest_cache/
+
+.claude/

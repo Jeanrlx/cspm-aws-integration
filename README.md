@@ -1,115 +1,109 @@
-# CSPM AWS · configuração incorreta e ameaças em nuvem
+# cspm-aws
 
-Projeto acadêmico de Jean Rodrigues na graduação em Defesa Cibernética da FIAP, depois reformulado e ampliado.
+**Cloud Security Posture Management para AWS.** Lê a configuração de uma ou mais contas com permissão só de leitura, avalia 43 checagens de segurança e gera relatório em HTML, JSON e CSV com score de conformidade.
 
-Verifica a configuração de segurança de uma conta AWS (com foco em IAM) e procura sinais de ataque nos eventos do CloudTrail. O resultado sai no terminal e num painel HTML.
+Projeto acadêmico de Jean Rodrigues (Defesa Cibernética, FIAP), reescrito do zero na versão 2.
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-boto3-FF9900?logo=amazonaws&logoColor=white)
-
-> **Demo sem conta AWS:** `python main.py --mock` usa uma conta fictícia com falhas de propósito e um ataque simulado no CloudTrail.
-
-## Como funciona
-
-```
-configuração da conta ── boto3 (somente leitura) ── rules.py ────────┐
-                                                                     ├── terminal + painel HTML
-eventos do CloudTrail ── arquivo ou LookupEvents ── log_detector.py ─┘
-                                                        (opcional) ── resumo por agente de IA (CrewAI)
-```
-
-1. **Postura:** `aws_collector.py` lê a configuração com uma política IAM só de leitura. `rules.py` aplica checagens determinísticas, cada uma com severidade, recurso, correção e referência.
-2. **Ameaças:** `log_detector.py` lê eventos do CloudTrail (arquivo `.json` no formato `Records` ou a API `LookupEvents`) e gera alertas numa linha do tempo, com a técnica do MITRE ATT&CK.
-3. **Ligação:** quando um alerta de log toca um recurso que também tem finding de postura (ex.: o security group aberto), o painel mostra a ligação.
-4. **IA (opcional):** `--ai` envia o snapshot e os findings a um agente CrewAI para um resumo em texto. A detecção não depende dele.
-
-## Checagens de postura
-
-Referências: controles do AWS Security Hub e requisitos do CIS AWS Foundations Benchmark v5.0.0. "Boa prática" indica regra sem controle equivalente. As severidades são decisão do projeto.
-
-| Serviço | O que verifica | Referência |
-|---|---|---|
-| **IAM** | Root sem MFA | IAM.9 · CIS 1.4 |
-| | Root com access key ativa | IAM.4 · CIS 1.3 |
-| | Usuário com console sem MFA | IAM.5 · CIS 1.9 |
-| | Access key sem rotação há mais de 90 dias | IAM.3 · CIS 1.13 |
-| | Senha ou chave sem uso há mais de 45 dias | IAM.22 · CIS 1.11 |
-| | Política gerenciada com `*:*` | IAM.1 |
-| | Política inline com `*:*`, `AdministratorAccess` no usuário | Boa prática |
-| | Políticas anexadas direto no usuário | IAM.2 · CIS 1.14 |
-| | `AWSCloudShellFullAccess` | IAM.27 · CIS 1.21 |
-| | Política de senha ausente, curta ou com reuso | IAM.15/16 · CIS 1.7/1.8 |
-| | Role assumível por qualquer conta (`Principal: *`) | Boa prática |
-| | Role de outra conta sem `sts:ExternalId` | Boa prática |
-| **EC2** | SSH/RDP abertos para `0.0.0.0/0` ou `::/0` | EC2.53/54 · CIS 5.3/5.4 |
-| | Instância aceitando IMDSv1 | EC2.8 · CIS 5.7 |
-| **S3** | Block Public Access ausente ou parcial | S3.8 · CIS 2.1.4 |
-| | Sem criptografia padrão, versionamento ou logs de acesso | Boa prática |
-| **CloudTrail** | Sem trail ou sem trail multi-região | CloudTrail.1 · CIS 3.1 |
-| | Trail parada | Boa prática |
-| | Validação de integridade desligada | CloudTrail.4 · CIS 3.2 |
-| **RDS** | Banco público | RDS.2 · CIS 2.2.3 |
-| | Sem criptografia em repouso | RDS.3 · CIS 2.2.1 |
-| | Sem Multi-AZ | RDS.5 · CIS 2.2.4 |
-| | Sem backup automático | Boa prática |
-
-## Detecções no CloudTrail
-
-| Alerta | Lógica | MITRE ATT&CK |
-|---|---|---|
-| Força bruta no console | 5+ `ConsoleLogin` com falha, mesmo usuário e IP, em 10 min | T1110 |
-| Login após força bruta | Sucesso do mesmo usuário e IP até 30 min depois | T1078.004 |
-| Login sem MFA / login do root | `ConsoleLogin` com `MFAUsed=No` ou identidade `Root` | T1078.004 |
-| Rajada de acesso negado | 5+ `AccessDenied` do mesmo autor em 5 min | T1580 (possível) |
-| Usuário IAM criado | `CreateUser` | T1136.003 |
-| Admin concedido | `Attach*Policy` com `AdministratorAccess` | T1098.003 |
-| Chave criada para outro usuário | `CreateAccessKey` com `userName` diferente do autor | T1098.001 |
-| Security group aberto | `AuthorizeSecurityGroupIngress` com `0.0.0.0/0` ou `::/0` | T1562.007 |
-| CloudTrail alterado | `StopLogging`, `DeleteTrail`, `UpdateTrail`, `PutEventSelectors` | T1562.008 |
-
-Limites conhecidos: regras por evento e janela de tempo, sem linha de base de comportamento; `LookupEvents` lê só eventos de gerenciamento de uma região.
-
-## Como rodar
+![Checagens](https://img.shields.io/badge/checagens-43-555)
 
 ```bash
-pip install -r requirements.txt
-
-python main.py --mock                       # demo completa, sem AWS
-python main.py --mock --no-logs             # só postura
-python main.py --logs eventos.json          # coleta real + arquivo de eventos do CloudTrail
-python main.py --profile audit --region sa-east-1 --logs-hours 48
-python main.py --collect-only               # só salva o snapshot
-python main.py --file snapshot.json         # avalia um snapshot salvo
-python main.py --mock --ai                  # + resumo pelo agente CrewAI (precisa de .env)
-python -m unittest discover tests           # testes
+pip install .
+cspm-aws demo          # conta fictícia, sem AWS: gera o relatório em cspm-output/
 ```
 
-Para a coleta real, crie um usuário ou role com [`config/iam_policy_cspm_readonly.json`](config/iam_policy_cspm_readonly.json) e configure com `aws configure`. O `.env` (só para `--ai`) segue o `.env.example` e nunca vai para o repositório.
+## O que faz
 
-A amostra `samples/cloudtrail_ataque_simulado.json` é fictícia: conta `123456789012`, IPs de faixas de documentação. Ela é gerada por `tools/gerar_amostra_cloudtrail.py`.
+| Etapa | Como |
+|---|---|
+| **Inventário** | Coletores leem IAM e S3 (globais) e EC2/VPC, CloudTrail, RDS, KMS, AWS Config, IAM Access Analyzer e GuardDuty em **todas as regiões habilitadas**, em paralelo. |
+| **Avaliação** | Cada checagem gera um resultado por recurso: `PASS`, `FAIL`, `ERROR` (sem permissão ou API indisponível) ou `MUTED` (exceção aceita). |
+| **Priorização** | Severidade crítica, alta, média ou baixa, com risco e correção em cada checagem. |
+| **Conformidade** | Mapeamento para CIS AWS Foundations Benchmark v5.0.0 e controles do AWS Security Hub. |
+| **Relatório** | Terminal, HTML (score, filtros, busca), JSON e CSV. Código de saída para CI (`--fail-on`). |
 
-## Decisões de segurança
+Cobertura atual (catálogo completo em [docs/CHECKS.md](docs/CHECKS.md)):
 
-- **Menor privilégio:** a coleta só usa permissões de leitura.
-- **Sem segredo no código:** credenciais vêm do perfil da AWS CLI e de variáveis de ambiente.
-- **Dados ficam locais:** a análise roda na máquina. Só o modo `--ai` envia dados a um serviço externo.
-- **Tolerante a falha:** se um serviço falha, o erro é registrado e os outros seguem.
+| Serviço | Checagens | Exemplos |
+|---|---|---|
+| IAM | 16 | root sem MFA ou com chave, usuário de console sem MFA, chave com mais de 90 dias, credencial parada há 45 dias, políticas `*:*`, role com `Principal: *`, outra conta sem ExternalId |
+| S3 | 7 | Block Public Access (conta e bucket), policy ou ACL pública, HTTPS obrigatório, versionamento |
+| EC2/VPC | 7 | SSH/RDP abertos (IPv4/IPv6), SG default, NACL, IMDSv2, EBS criptografado por padrão, Flow Logs |
+| CloudTrail | 5 | trail multi-região, logging ativo, validação de integridade, KMS, logs do bucket |
+| RDS | 5 | público, criptografia, backup, Multi-AZ, atualização automática |
+| KMS, Config, GuardDuty | 3 | rotação de chave, recorder ativo, detector ativo |
 
-## Estrutura
+## Uso
+
+```bash
+# Conta do perfil local, todas as regiões
+cspm-aws scan --profile auditoria
+
+# Regiões específicas, só falhas altas ou críticas quebram o pipeline
+cspm-aws scan --regions us-east-1,sa-east-1 --fail-on high
+
+# Várias contas via AssumeRole com ExternalId
+cspm-aws scan --role-arn arn:aws:iam::111111111111:role/CspmReadOnly \
+              --role-arn arn:aws:iam::222222222222:role/CspmReadOnly --external-id <id>
+
+# Exceções aceitas (FAIL vira MUTED, com motivo)
+cspm-aws scan --allowlist examples/allowlist.json
+
+# Reavaliar um inventário salvo, sem chamar a AWS
+cspm-aws scan --save-inventory
+cspm-aws scan --inventory cspm-output/inventory-123456789012.json
+
+cspm-aws checks             # lista o catálogo
+```
+
+Saídas em `cspm-output/` (ou `-o pasta`), formatos com `-f html,json,csv`.
+
+## Permissões
+
+- **Na própria conta:** use [`config/iam_policy_cspm_readonly.json`](config/iam_policy_cspm_readonly.json). Ela tem só as ações de leitura que os coletores chamam. Se faltar alguma permissão, aquela parte vira `ERROR` e o resto segue.
+- **Em outra conta:** crie nela uma role com essa política e o trust de [`config/cross_account_trust_policy.json`](config/cross_account_trust_policy.json), que exige `sts:ExternalId`.
+
+Nenhum dado sai da máquina onde a ferramenta roda.
+
+## Arquitetura
 
 ```
-main.py                     CLI e dados de exemplo
-src/aws_collector.py        coleta (IAM, EC2, S3, CloudTrail, RDS) com paginação
-src/rules.py                checagens de postura
-src/log_detector.py         detecção em eventos do CloudTrail
-src/report_html.py          painel HTML autocontido
-src/crewai_client.py        integração opcional com agente de IA
-tools/                      gerador da amostra de eventos
-samples/                    eventos de exemplo
-tests/                      testes
-config/                     política IAM só leitura
+cspm_aws/
+├── cli.py            comandos scan, demo, checks
+├── session.py        credenciais, AssumeRole, regiões habilitadas
+├── collectors/       APIs da AWS → inventário JSON (global e por região)
+├── checks/           catálogo: uma função por checagem, registrada com @check
+├── engine.py         coleta em paralelo, roda checagens, aplica exceções
+├── reporters/        terminal, JSON, CSV, HTML
+└── data/             inventário da conta fictícia usada no demo
 ```
+
+Coleta e avaliação são separadas: as checagens leem apenas o inventário. Isso permite testar sem AWS, reavaliar inventários salvos e adicionar uma checagem sem tocar na coleta. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+
+## Testes
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+Os testes de ponta a ponta sobem uma AWS simulada com [moto](https://github.com/getmoto/moto), criam recursos com falhas de propósito e recursos corretos, rodam os **coletores reais** e conferem o resultado de cada checagem. O inventário do `demo` é gerado do mesmo ambiente por `tools/gerar_demo.py`.
+
+## Limites conhecidos
+
+- Testado contra AWS simulada (moto), ainda **não validado numa conta real**.
+- O IAM Access Analyzer não existe no moto, então essa coleta só roda contra AWS real.
+- Não calcula permissão efetiva (SCP, permission boundary, conditions). Isso é escopo de CIEM, previsto para o futuro.
+- Avalia configuração, não detecta ameaça em tempo real (papel de GuardDuty ou SIEM).
+
+## Roadmap
+
+- Validação numa conta de laboratório com Terraform vulnerável de propósito.
+- Mais serviços: Lambda, ECS/EKS, Secrets Manager, ELB, CloudFront.
+- Exportação no formato ASFF (Security Hub) e histórico entre varreduras.
+- CIEM: caminhos de escalada de privilégio e permissões sem uso.
 
 ## Autor
 
-Jean Rodrigues · [@Jeanrlx](https://github.com/Jeanrlx). Versão original feita na FIAP; reformulação com regras próprias, detecção em logs, painel e testes.
+Jean Rodrigues · [@Jeanrlx](https://github.com/Jeanrlx)

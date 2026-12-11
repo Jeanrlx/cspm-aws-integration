@@ -1,0 +1,13 @@
+[
+  {
+    "check_id": "rds_multi_az",
+    "resource": "*",
+    "region": "sa-east-1",
+    "reason": "Ambiente de desenvolvimento: Multi-AZ não é exigido"
+  },
+  {
+    "check_id": "s3_bucket_*",
+    "resource": "acme-public-site",
+    "reason": "Site estático público aprovado pela segurança em 2026-12"
+  }
+]
