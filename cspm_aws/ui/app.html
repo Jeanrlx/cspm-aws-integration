@@ -85,6 +85,7 @@ td.res{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:bre
 .imp summary{cursor:pointer;color:var(--mut);font-size:13px}
 .imp ul{margin:6px 0 0;padding-left:18px;font-size:12px}
 .imp li{font-family:ui-monospace,Consolas,monospace;word-break:break-all}
+.cost{margin-top:8px;font-size:12px;color:var(--med)}
 .gain{font-size:12px;color:var(--ok)}
 .svccard{cursor:pointer}
 .svccard:hover{border-color:var(--mut)}
@@ -123,6 +124,7 @@ nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{hei
   </nav>
   <div class="foot">
     <button class="btn" id="theme">Tema claro</button>
+    <button class="btn" id="mask">Ocultar ID da conta</button>
     <span>Somente leitura. Roda local em 127.0.0.1.</span>
   </div>
 </aside>
@@ -207,6 +209,7 @@ nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{hei
       <div class="filters">
         <select id="xSvc" aria-label="Serviço"></select>
         <select id="xSev" aria-label="Severidade"></select>
+        <label class="small"><input type="checkbox" id="xFree"> Só correções sem custo na AWS</label>
         <span class="small muted" id="fixInfo"></span>
       </div>
       <div id="fixList"></div>
@@ -246,18 +249,34 @@ const SEV_W = {critical: 10, high: 5, medium: 2, low: 1};
 const ST_PT = {PASS: "Conforme", FAIL: "Falha", ERROR: "Erro", MUTED: "Exceção"};
 const TITLES = {scan: "Nova análise", overview: "Visão geral", report: "Relatório", fix: "Plano de melhorias",
   services: "Serviços", history: "Histórico"};
+const COST = {
+  config_recorder_enabled: "o AWS Config cobra por item de configuração registrado",
+  guardduty_enabled: "o GuardDuty é pago depois do teste gratuito de 30 dias",
+  ec2_vpc_flow_logs: "os Flow Logs cobram a entrega e o armazenamento dos logs",
+  cloudtrail_kms_encryption: "uma chave KMS do cliente tem custo mensal e por requisição",
+  cloudtrail_bucket_access_logging: "os logs de acesso ocupam armazenamento no S3",
+  s3_bucket_access_logging: "os logs de acesso ocupam armazenamento no S3",
+  s3_bucket_versioning: "as versões antigas dos objetos ocupam armazenamento",
+  kms_key_rotation: "cada versão nova da chave pode ter custo mensal",
+  rds_multi_az: "o Multi-AZ mantém uma segunda instância, o que aumenta o custo",
+  rds_backup_enabled: "o backup além do tamanho do banco é cobrado",
+};
 const NEEDS_SCAN = new Set(["overview", "report", "fix", "services"]);
 
 const $ = (id) => document.getElementById(id);
+let MASK = false;
+try { MASK = localStorage.getItem("cspm-mask") === "1"; } catch (e) { /* */ }
+const ACC_RE = /\b(\d{8})(\d{4})\b/g;
+const M = (v) => MASK && typeof v === "string" ? v.replace(ACC_RE, "••••••••$2") : v;
 function el(tag, attrs, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (k === "class") e.className = v;
-    else if (k === "text") e.textContent = v;
+    else if (k === "text") e.textContent = M(v);
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else e.setAttribute(k, v);
   }
-  for (const k of kids) if (k != null) e.append(k);
+  for (const k of kids) if (k != null) e.append(M(k));
   return e;
 }
 const pill = (cls, txt) => el("span", {class: "pill " + cls, text: txt});
@@ -303,6 +322,17 @@ let savedTheme = "dark";
 try { savedTheme = localStorage.getItem("cspm-theme") || "dark"; } catch (e) { /* */ }
 setTheme(savedTheme);
 $("theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+
+/* ───────── modo apresentação: esconde o ID da conta ───────── */
+function setMaskLabel() { $("mask").textContent = MASK ? "Mostrar ID da conta" : "Ocultar ID da conta"; }
+setMaskLabel();
+$("mask").addEventListener("click", async () => {
+  MASK = !MASK; setMaskLabel();
+  try { localStorage.setItem("cspm-mask", MASK ? "1" : "0"); } catch (e) { /* */ }
+  await refreshScans();
+  if (state.scanId) await openScan(state.scanId);
+  go(state.view);
+});
 
 /* ───────── nova análise ───────── */
 async function loadProfiles() {
@@ -386,7 +416,7 @@ async function openScan(id) {
   state.services = [...new Set(state.findings.map(f => f.service))].sort();
   $("scanSel").value = id;
   const acc = data.accounts[0] || {};
-  $("ctx").textContent = (data.demo ? "Conta de exemplo (fictícia)" : "Conta " + acc.account_id +
+  $("ctx").textContent = M(data.demo ? "Conta de exemplo (fictícia)" : "Conta " + acc.account_id +
     (data.profile ? " · perfil " + data.profile : "")) + " · " + fmtDate(acc.started_at) + " · " +
     (acc.regions || []).length + " regiões";
   fillFilters();
@@ -539,17 +569,19 @@ function detailRow(f) {
     f.status === "MUTED" ? el("div", {}, el("b", {text: "Exceção: "}), f.muted_reason || "") : null,
     el("div", {}, el("b", {text: "Risco: "}), f.risk),
     f.status !== "PASS" ? el("div", {}, el("b", {text: "Como corrigir: "}), f.remediation) : null,
+    f.status !== "PASS" && COST[f.check_id] ? el("div", {class: "cost"}, "$ Pode gerar custo: " + COST[f.check_id] + ".") : null,
     el("div", {class: "small muted"}, f.check_id + (refs(f) ? " · " + refs(f) : "") + " · conta " + f.account_id));
   return el("tr", {class: "det"}, td);
 }
 
 /* ───────── melhorias ───────── */
-["xSvc", "xSev"].forEach(id => $(id).addEventListener("change", renderFix));
+["xSvc", "xSev", "xFree"].forEach(id => $(id).addEventListener("change", renderFix));
 function renderFix() {
   if (!state.scan) return;
   const svc = $("xSvc").value, sev = $("xSev").value;
   const fails = state.findings.filter(f => f.status === "FAIL");
-  const groups = prioritized(fails.filter(f => (!svc || f.service === svc) && (!sev || f.severity === sev)));
+  const free = $("xFree").checked;
+  const groups = prioritized(fails.filter(f => (!svc || f.service === svc) && (!sev || f.severity === sev) && (!free || !COST[f.check_id])));
   $("cnt-fix").textContent = prioritized(fails).length || "";
   const bs = state.scan.summary.by_status, ev = bs.PASS + bs.FAIL;
   $("fixInfo").textContent = `${groups.length} ação(ões) · ordenadas por severidade e número de recursos afetados`;
@@ -570,6 +602,7 @@ function renderFix() {
             el("span", {class: "gain", text: "+" + gain.toFixed(1).replace(".", ",") + " p.p. no score se corrigir"})),
           el("div", {class: "small", text: "Risco: " + f.risk}),
           el("div", {class: "fix"}, el("b", {text: "O que fazer: "}), f.remediation),
+          COST[f.check_id] ? el("div", {class: "cost"}, "$ Pode gerar custo: " + COST[f.check_id] + ". Confira o preço antes de ativar.") : null,
           el("div", {class: "small muted", text: f.check_id + (refs(f) ? " · " + refs(f) : "")}),
           el("details", {}, el("summary", {text: "Recursos afetados"}), ul)))));
   });

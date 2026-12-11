@@ -89,3 +89,10 @@ def test_fluxo_demo_e_exportacao(ui):
         assert code == 200 and marker in body[:400]
     assert call(f"{base}/api/scans/{sid}", "DELETE", app.token)[0] == 200
     assert json.loads(call(base + "/api/scans", token=app.token)[2])["scans"] == []
+
+
+def test_segunda_instancia_nao_divide_a_porta(ui):
+    from cspm_aws.ui.server import _Server
+    app, _ = ui
+    with pytest.raises(OSError):
+        _Server(("127.0.0.1", app.port), make_handler(app))

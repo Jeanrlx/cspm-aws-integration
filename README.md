@@ -46,11 +46,11 @@ Cobertura atual (catálogo completo em [docs/CHECKS.md](docs/CHECKS.md)):
 | **Nova análise** | Escolha do perfil do AWS CLI e das regiões, botão de análise com barra de progresso, ou a conta de exemplo |
 | **Visão geral** | Score, falhas por severidade, conformidade por serviço, maiores riscos e variação desde a análise anterior da mesma conta |
 | **Relatório** | Todos os resultados, com filtros por serviço, severidade, status, região e busca; cada linha abre detalhe, risco, correção e referências CIS/Security Hub |
-| **Melhorias** | Plano de ação: uma ação por checagem com falha, ordenada por severidade e recursos afetados, com o ganho de score de cada correção |
+| **Melhorias** | Plano de ação: uma ação por checagem com falha, ordenada por severidade e recursos afetados, com o ganho de score de cada correção, aviso quando a correção gera custo na AWS e filtro "só sem custo" |
 | **Serviços** | Um cartão por serviço com score e falhas por severidade; o clique filtra o relatório |
 | **Histórico** | Análises salvas, com abrir, excluir e exportar em HTML, CSV ou JSON |
 
-O painel escuta só em `127.0.0.1`, confere o cabeçalho `Host`, exige um token por sessão em toda chamada da API e usa CSP com nonce. Credenciais nunca passam pela tela: ficam no AWS CLI. O histórico fica em `cspm-output/scans/`.
+O botão "Ocultar ID da conta" mascara o número da conta na tela, para prints e apresentações. O painel escuta só em `127.0.0.1`, confere o cabeçalho `Host`, exige um token por sessão em toda chamada da API e usa CSP com nonce. Credenciais nunca passam pela tela: ficam no AWS CLI. O histórico fica em `cspm-output/scans/`.
 
 ## Uso
 

@@ -244,10 +244,24 @@ def make_handler(app: App):
     return Handler
 
 
+class _Server(ThreadingHTTPServer):
+    # Sem SO_REUSEADDR: no Windows ele deixa dois painéis escutarem na mesma porta.
+    allow_reuse_address = False
+
+
 def serve(data_dir="cspm-output", port=8765, open_browser=True):
-    app = App(Path(data_dir), port)
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))
-    url = f"http://127.0.0.1:{port}/"
+    httpd = app = None
+    for p in range(port, port + 10):
+        app = App(Path(data_dir), p)
+        try:
+            httpd = _Server(("127.0.0.1", p), make_handler(app))
+            break
+        except OSError:
+            print(f"porta {p} ocupada (o painel já está aberto?), tentando a próxima")
+    if httpd is None:
+        print(f"nenhuma porta livre entre {port} e {port + 9}")
+        return 2
+    url = f"http://127.0.0.1:{app.port}/"
     print(f"cspm-aws {__version__} · interface em {url}  (Ctrl+C para sair)")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
