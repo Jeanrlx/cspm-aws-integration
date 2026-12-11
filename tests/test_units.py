@@ -62,3 +62,32 @@ def test_allowlist_exige_motivo(tmp_path):
     bad = tmp_path / "a.json"
     bad.write_text(json.dumps([{"check_id": "*"}]))
     assert main(["demo", "-o", str(tmp_path), "--allowlist", str(bad)]) == 2
+
+
+def test_guardduty_sem_assinatura_vira_desativado():
+    from botocore.exceptions import ClientError
+
+    from cspm_aws.checks import Ctx, load_all
+    from cspm_aws.collectors.regional import guardduty
+
+    class FakeClient:
+        def can_paginate(self, m):
+            return False
+
+        def list_detectors(self, **kw):
+            raise ClientError({"Error": {"Code": "SubscriptionRequiredException", "Message": "x"}}, "ListDetectors")
+
+    class FakeSession:
+        def client(self, *a, **kw):
+            return FakeClient()
+
+    data = guardduty(FakeSession(), "us-east-1")
+    assert data == {"detectors": [], "subscription_required": True}
+    inv = {"account_id": "1", "collected_at": "2026-01-01T00:00:00+00:00", "regions": ["us-east-1"],
+           "global": {}, "regional": {"us-east-1": {"guardduty": data}}, "errors": []}
+    (status, _, detail), = list(load_all()["guardduty_enabled"].fn(Ctx(inv, "us-east-1")))
+    assert status.value == "FAIL" and "nunca ativado" in detail
+
+
+def test_verbose_depois_do_subcomando(tmp_path):
+    assert main(["demo", "-v", "-o", str(tmp_path), "-f", "json"]) == 0

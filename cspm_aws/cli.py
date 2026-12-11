@@ -110,6 +110,8 @@ def build_parser():
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def common_out(sp):
+        sp.add_argument("-v", "--verbose", action="store_true", default=argparse.SUPPRESS,
+                        help="mostra o progresso da coleta")
         sp.add_argument("-o", "--output-dir", default="cspm-output", help="pasta dos relatórios (padrão: cspm-output)")
         sp.add_argument("-f", "--formats", default="html,json,csv", help="html,json,csv")
         sp.add_argument("--allowlist", help="JSON com exceções aceitas (FAIL vira MUTED)")
@@ -135,6 +137,7 @@ def build_parser():
     d.set_defaults(func=cmd_demo)
 
     c = sub.add_parser("checks", help="lista o catálogo de checagens")
+    c.add_argument("-v", "--verbose", action="store_true", default=argparse.SUPPRESS)
     c.add_argument("--markdown", action="store_true")
     c.set_defaults(func=cmd_checks)
     return p

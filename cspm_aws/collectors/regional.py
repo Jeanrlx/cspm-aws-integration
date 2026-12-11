@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from botocore.exceptions import ClientError
+
 from ._util import is_error, paginate, safe
 
 
@@ -110,7 +112,15 @@ def accessanalyzer(session, region: str) -> dict:
 def guardduty(session, region: str) -> dict:
     c = session.client("guardduty", region)
     out = []
-    for d in paginate(c, "list_detectors", "DetectorIds"):
+    try:
+        ids = paginate(c, "list_detectors", "DetectorIds")
+    except ClientError as e:
+        # Conta que nunca ativou o GuardDuty responde SubscriptionRequiredException:
+        # é "desativado", não falha de coleta.
+        if e.response.get("Error", {}).get("Code") == "SubscriptionRequiredException":
+            return {"detectors": [], "subscription_required": True}
+        raise
+    for d in ids:
         out.append({"id": d, "status": c.get_detector(DetectorId=d).get("Status")})
     return {"detectors": out}
 

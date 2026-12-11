@@ -45,4 +45,5 @@ def analyzer(ctx):
        remediation="Ativar o GuardDuty em todas as regiões, de preferência pela organização.")
 def guardduty(ctx):
     on = [d for d in ctx.r["guardduty"]["detectors"] if d["status"] == "ENABLED"]
-    yield (ok if on else fail)("account", "ativo" if on else "desativado")
+    note = " (serviço nunca ativado na conta)" if ctx.r["guardduty"].get("subscription_required") else ""
+    yield (ok if on else fail)("account", "ativo" if on else "desativado" + note)

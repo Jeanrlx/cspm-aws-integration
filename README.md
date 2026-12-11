@@ -92,14 +92,15 @@ Os testes de ponta a ponta sobem uma AWS simulada com [moto](https://github.com/
 
 ## Limites conhecidos
 
-- Testado contra AWS simulada (moto), ainda **não validado numa conta real**.
+- Validado com AWS simulada (moto) e numa conta real de laboratório quase vazia (17 regiões, ~33 s). Ainda não testado em conta grande ou em AWS Organizations.
 - O IAM Access Analyzer não existe no moto, então essa coleta só roda contra AWS real.
 - Não calcula permissão efetiva (SCP, permission boundary, conditions). Isso é escopo de CIEM, previsto para o futuro.
 - Avalia configuração, não detecta ameaça em tempo real (papel de GuardDuty ou SIEM).
 
 ## Roadmap
 
-- Validação numa conta de laboratório com Terraform vulnerável de propósito.
+- Laboratório com Terraform vulnerável de propósito para validar cada checagem em conta real.
+- Opção para ignorar regiões sem uso (hoje recursos padrão, como a VPC default, geram falhas em todas as regiões).
 - Mais serviços: Lambda, ECS/EKS, Secrets Manager, ELB, CloudFront.
 - Exportação no formato ASFF (Security Hub) e histórico entre varreduras.
 - CIEM: caminhos de escalada de privilégio e permissões sem uso.
