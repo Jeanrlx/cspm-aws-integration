@@ -1,0 +1,276 @@
+"""Servidor da interface local.
+
+Segurança:
+- escuta só em 127.0.0.1;
+- confere o cabeçalho Host (bloqueia DNS rebinding);
+- toda chamada /api exige o cabeçalho X-CSPM-Token, gerado a cada execução e
+  entregue só na página (bloqueia CSRF de outros sites);
+- valida perfil, regiões e IDs de análise; a página tem CSP com nonce.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import re
+import secrets
+import threading
+import webbrowser
+from datetime import datetime, timezone
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from importlib import resources
+from pathlib import Path
+
+from .. import __version__
+from ..engine import build_inventory, scan_inventory
+from ..models import ScanResult
+from ..reporters import merged_summary, to_json, write_csv, write_html
+
+REGION_RE = re.compile(r"^[a-z]{2}(-gov)?-[a-z]+-\d$")
+SCAN_ID_RE = re.compile(r"^[0-9TZ]{15,16}-[0-9a-z]{1,12}$")
+
+
+class App:
+    def __init__(self, data_dir: Path, port: int):
+        self.data_dir = Path(data_dir)
+        (self.data_dir / "scans").mkdir(parents=True, exist_ok=True)
+        self.port = port
+        self.token = secrets.token_urlsafe(32)
+        self.lock = threading.Lock()
+        self.job = {"state": "idle", "done": 0, "total": 0, "step": "", "error": None, "scan_id": None}
+
+    # ── armazenamento ──
+    def _path(self, scan_id: str) -> Path:
+        if not SCAN_ID_RE.match(scan_id):
+            raise ValueError("id inválido")
+        return self.data_dir / "scans" / f"{scan_id}.json"
+
+    def list_scans(self) -> list:
+        out = []
+        for p in sorted((self.data_dir / "scans").glob("*.json"), reverse=True):
+            try:
+                d = json.loads(p.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            acc = d["accounts"][0] if d.get("accounts") else {}
+            out.append({"id": p.stem, "demo": d.get("demo", False), "profile": d.get("profile"),
+                        "account_id": acc.get("account_id"), "started_at": acc.get("started_at"),
+                        "regions": len(acc.get("regions", [])), "summary": d["summary"]})
+        return out
+
+    def load(self, scan_id: str) -> dict:
+        return json.loads(self._path(scan_id).read_text(encoding="utf-8"))
+
+    def delete(self, scan_id: str):
+        self._path(scan_id).unlink(missing_ok=True)
+
+    def _save(self, results: list, demo: bool, profile: str | None) -> str:
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        scan_id = f"{stamp}-{'demo' if demo else results[0].account_id}"
+        data = to_json(results)
+        data.update({"demo": demo, "profile": profile})
+        self._path(scan_id).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return scan_id
+
+    # ── análise em segundo plano ──
+    def start_scan(self, profile: str | None, regions, demo: bool):
+        with self.lock:
+            if self.job["state"] == "running":
+                raise RuntimeError("já existe uma análise em andamento")
+            self.job = {"state": "running", "done": 0, "total": 0, "step": "iniciando", "error": None,
+                        "scan_id": None}
+        threading.Thread(target=self._run, args=(profile, regions, demo), daemon=True).start()
+
+    def _progress(self, done, total, step):
+        with self.lock:
+            self.job.update(done=done, total=total, step=step)
+
+    def _run(self, profile, regions, demo):
+        try:
+            if demo:
+                inv = json.loads(resources.files("cspm_aws.data").joinpath("demo_inventory.json")
+                                 .read_text(encoding="utf-8"))
+                self._progress(1, 1, "conta de exemplo")
+            else:
+                from ..session import AwsSession
+                s = AwsSession(profile=profile)
+                self._progress(0, 0, "descobrindo regiões")
+                regs = s.enabled_regions() if regions == "all" else regions
+                inv = build_inventory(s, regs, progress=self._progress)
+            scan_id = self._save([scan_inventory(inv)], demo, profile)
+            with self.lock:
+                self.job.update(state="done", scan_id=scan_id, step="concluído")
+        except Exception as e:  # noqa: BLE001 - erro vai para a tela
+            with self.lock:
+                self.job.update(state="error", error=f"{type(e).__name__}: {e}")
+
+    def export(self, scan_id: str, fmt: str) -> tuple:
+        data = self.load(scan_id)
+        results = [ScanResult.from_dict(a) for a in data["accounts"]]
+        if fmt == "json":
+            return json.dumps(data, indent=2, ensure_ascii=False).encode(), "application/json"
+        tmp = self.data_dir / f".export-{secrets.token_hex(4)}.{fmt}"
+        try:
+            if fmt == "csv":
+                write_csv(results, tmp)
+                ctype = "text/csv"
+            elif fmt == "html":
+                write_html(results, tmp, demo=data.get("demo", False))
+                ctype = "text/html"
+            else:
+                raise ValueError("formato inválido")
+            return tmp.read_bytes(), ctype
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
+def profiles() -> list:
+    import boto3
+    try:
+        return sorted(boto3.Session().available_profiles)
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def make_handler(app: App):
+    page = resources.files("cspm_aws.ui").joinpath("app.html").read_text(encoding="utf-8")
+    allowed_hosts = {f"127.0.0.1:{app.port}", f"localhost:{app.port}"}
+
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "cspm-aws-ui"
+
+        def log_message(self, fmt, *args):  # silencioso
+            pass
+
+        def _send(self, code, body: bytes, ctype="application/json", extra=None):
+            self.send_response(code)
+            self.send_header("Content-Type", f"{ctype}; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, obj, code=200):
+            self._send(code, json.dumps(obj, ensure_ascii=False).encode())
+
+        def _guard(self, api: bool) -> bool:
+            if self.headers.get("Host") not in allowed_hosts:
+                self._send(HTTPStatus.FORBIDDEN, b'{"error":"host"}')
+                return False
+            if api and not secrets.compare_digest(self.headers.get("X-CSPM-Token", ""), app.token):
+                self._send(HTTPStatus.FORBIDDEN, b'{"error":"token"}')
+                return False
+            return True
+
+        def do_GET(self):  # noqa: N802
+            path = self.path.split("?")[0]
+            if path in ("/", "/index.html"):
+                if not self._guard(api=False):
+                    return
+                nonce = secrets.token_urlsafe(16)
+                html = (page.replace("__TOKEN__", app.token).replace("__NONCE__", nonce)
+                        .replace("__VERSION__", __version__))
+                csp = (f"default-src 'none'; script-src 'nonce-{nonce}'; style-src 'nonce-{nonce}'; "
+                       "connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+                return self._send(200, html.encode(), "text/html", {"Content-Security-Policy": csp})
+            if not path.startswith("/api/") or not self._guard(api=True):
+                if not path.startswith("/api/"):
+                    self._send(404, b'{"error":"not found"}')
+                return
+            try:
+                if path == "/api/status":
+                    with app.lock:
+                        return self._json(dict(app.job))
+                if path == "/api/profiles":
+                    return self._json({"profiles": profiles(), "version": __version__})
+                if path == "/api/scans":
+                    return self._json({"scans": app.list_scans()})
+                m = re.match(r"^/api/scans/([^/]+)(?:/export/(html|csv|json))?$", path)
+                if m:
+                    if m.group(2):
+                        body, ctype = app.export(m.group(1), m.group(2))
+                        return self._send(200, body, ctype)
+                    return self._json(app.load(m.group(1)))
+                self._json({"error": "not found"}, 404)
+            except (ValueError, FileNotFoundError) as e:
+                self._json({"error": str(e)}, 400)
+
+        def _body(self) -> dict:
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > 10_000:
+                raise ValueError("corpo grande demais")
+            return json.loads(self.rfile.read(n) or b"{}")
+
+        def do_POST(self):  # noqa: N802
+            if not self._guard(api=True):
+                return
+            try:
+                if self.path == "/api/scan":
+                    b = self._body()
+                    demo = bool(b.get("demo"))
+                    profile = b.get("profile") or None
+                    if not demo and profile is not None and profile not in profiles():
+                        raise ValueError("perfil não encontrado no AWS CLI")
+                    regions = b.get("regions", "all")
+                    if regions != "all":
+                        if not isinstance(regions, list) or not regions or \
+                                not all(isinstance(r, str) and REGION_RE.match(r) for r in regions):
+                            raise ValueError("regiões inválidas")
+                    app.start_scan(profile, regions, demo)
+                    return self._json({"ok": True}, 202)
+                self._json({"error": "not found"}, 404)
+            except RuntimeError as e:
+                self._json({"error": str(e)}, 409)
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+
+        def do_DELETE(self):  # noqa: N802
+            if not self._guard(api=True):
+                return
+            m = re.match(r"^/api/scans/([^/]+)$", self.path)
+            try:
+                if not m:
+                    raise ValueError("not found")
+                app.delete(m.group(1))
+                self._json({"ok": True})
+            except ValueError as e:
+                self._json({"error": str(e)}, 400)
+
+    return Handler
+
+
+class _Server(ThreadingHTTPServer):
+    # No Windows, SO_REUSEADDR deixa dois painéis escutarem na mesma porta: desliga lá.
+    # Em Linux/macOS ele só evita "porta ocupada" logo após reiniciar (TIME_WAIT).
+    allow_reuse_address = os.name != "nt"
+
+
+def serve(data_dir="cspm-output", port=8765, open_browser=True):
+    httpd = app = None
+    for p in range(port, port + 10):
+        app = App(Path(data_dir), p)
+        try:
+            httpd = _Server(("127.0.0.1", p), make_handler(app))
+            break
+        except OSError:
+            print(f"porta {p} ocupada (o painel já está aberto?), tentando a próxima")
+    if httpd is None:
+        print(f"nenhuma porta livre entre {port} e {port + 9}")
+        return 2
+    url = f"http://127.0.0.1:{app.port}/"
+    print(f"cspm-aws {__version__} · interface em {url}  (Ctrl+C para sair)")
+    if open_browser:
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        httpd.server_close()
+    return 0

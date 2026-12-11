@@ -1,102 +1,129 @@
-# CSPM AWS → CrewAI Integration ☁️🛡️
+# cspm-aws
 
-> Cloud Security Posture Management (CSPM) pipeline: collects live security posture data from AWS and sends it to an AI agent (CrewAI) that analyzes misconfigurations and generates a vulnerability report.
+**Cloud Security Posture Management para AWS.** Lê a configuração de uma ou mais contas com permissão só de leitura, avalia 43 checagens de segurança e gera relatório em HTML, JSON e CSV com score de conformidade.
+
+Projeto acadêmico de Jean Rodrigues (Defesa Cibernética, FIAP), reescrito do zero na versão 2.
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-boto3-FF9900?logo=amazonaws&logoColor=white)
-![CrewAI](https://img.shields.io/badge/AI%20Agent-CrewAI-6E40C9)
+![Checagens](https://img.shields.io/badge/checagens-43-555)
 
----
-
-## How it works
-
-```
-AWS account ──(boto3, read-only)──► aws_collector.py ──► JSON snapshot
-                                                            │
-                                                            ▼
-                         crewai_client.py ──► CrewAI agent (kickoff → polling)
-                                                            │
-                                                            ▼
-                                            Vulnerability report (.json)
+```bash
+pip install .
+cspm-aws ui            # abre a interface no navegador
+cspm-aws demo          # ou só o relatório da conta fictícia, sem AWS, em cspm-output/
 ```
 
-1. **Collect:** `aws_collector.py` reads the account configuration with a **read-only** IAM policy.
-2. **Analyze:** `crewai_client.py` sends the snapshot to a CrewAI agent, starts the run and polls the status until it finishes.
-3. **Report:** the final vulnerability report is printed and saved as `cspm_report_<timestamp>.json`.
+## O que faz
 
-## What is checked
+| Etapa | Como |
+|---|---|
+| **Inventário** | Coletores leem IAM e S3 (globais) e EC2/VPC, CloudTrail, RDS, KMS, AWS Config, IAM Access Analyzer e GuardDuty em **todas as regiões habilitadas**, em paralelo. |
+| **Avaliação** | Cada checagem gera um resultado por recurso: `PASS`, `FAIL`, `ERROR` (sem permissão ou API indisponível) ou `MUTED` (exceção aceita). |
+| **Priorização** | Severidade crítica, alta, média ou baixa, com risco e correção em cada checagem. |
+| **Conformidade** | Mapeamento para CIS AWS Foundations Benchmark v5.0.0 e controles do AWS Security Hub. |
+| **Relatório** | Terminal, HTML (score, filtros, busca), JSON e CSV. Código de saída para CI (`--fail-on`). |
 
-| Service | Data collected | Examples of risks detected |
+Cobertura atual (catálogo completo em [docs/CHECKS.md](docs/CHECKS.md)):
+
+| Serviço | Checagens | Exemplos |
 |---|---|---|
-| **IAM** | Users, MFA, access keys, inline/attached policies, roles, password policy | Users without MFA, `AdministratorAccess` on users, no password policy |
-| **EC2 / VPC** | Security groups, instances, IMDS settings, VPCs | SSH (22) / RDP (3389) open to `0.0.0.0/0`, IMDSv1 enabled, default VPC in use |
-| **S3** | Public Access Block, versioning, encryption, logging | Buckets without public access block or encryption |
-| **CloudTrail** | Trails, multi-region, log validation, logging status | Single-region trail, log file validation disabled |
-| **RDS** | Public access, encryption, Multi-AZ, backup retention | Publicly accessible database, no encryption, no backups |
+| IAM | 16 | root sem MFA ou com chave, usuário de console sem MFA, chave com mais de 90 dias, credencial parada há 45 dias, políticas `*:*`, role com `Principal: *`, outra conta sem ExternalId |
+| S3 | 7 | Block Public Access (conta e bucket), policy ou ACL pública, HTTPS obrigatório, versionamento |
+| EC2/VPC | 7 | SSH/RDP abertos (IPv4/IPv6), SG default, NACL, IMDSv2, EBS criptografado por padrão, Flow Logs |
+| CloudTrail | 5 | trail multi-região, logging ativo, validação de integridade, KMS, logs do bucket |
+| RDS | 5 | público, criptografia, backup, Multi-AZ, atualização automática |
+| KMS, Config, GuardDuty | 3 | rotação de chave, recorder ativo, detector ativo |
 
-## Quick start
+## Interface
 
-```bash
-git clone https://github.com/Jeanrlx/cspm-aws-integration.git
-cd cspm-aws-integration
-pip install -r requirements.txt
-```
+`cspm-aws ui` abre um painel local no navegador (no Windows, basta clicar duas vezes em `iniciar-cspm.bat`, que cria o ambiente Python na primeira vez).
 
-### 1. AWS credentials (read-only)
+![Visão geral do painel](docs/painel-visao-geral.png)
 
-Create an IAM user or role with the policy in [`config/iam_policy_cspm_readonly.json`](config/iam_policy_cspm_readonly.json), then configure it:
+| Aba | O que mostra |
+|---|---|
+| **Nova análise** | Escolha do perfil do AWS CLI e das regiões, botão de análise com barra de progresso, ou a conta de exemplo |
+| **Visão geral** | Score, falhas por severidade, conformidade por serviço, maiores riscos e variação desde a análise anterior da mesma conta |
+| **Relatório** | Todos os resultados, com filtros por serviço, severidade, status, região e busca; cada linha abre detalhe, risco, correção e referências CIS/Security Hub |
+| **Melhorias** | Plano de ação: uma ação por checagem com falha, ordenada por severidade e recursos afetados, com o ganho de score de cada correção, aviso quando a correção gera custo na AWS e filtro "só sem custo" |
+| **Serviços** | Um cartão por serviço com score e falhas por severidade; o clique filtra o relatório |
+| **Histórico** | Análises salvas, com abrir, excluir e exportar em HTML, CSV ou JSON |
 
-```bash
-aws configure            # or use --profile <name>
-```
+O botão "Ocultar ID da conta" mascara o número da conta na tela, para prints e apresentações. O painel escuta só em `127.0.0.1`, confere o cabeçalho `Host`, exige um token por sessão em toda chamada da API e usa CSP com nonce. Credenciais nunca passam pela tela: ficam no AWS CLI. O histórico fica em `cspm-output/scans/`.
 
-### 2. CrewAI connection
-
-Copy `.env.example` and fill in your CrewAI deployment values:
-
-```bash
-CREWAI_BASE_URL=https://your-crew-url
-CREWAI_BEARER_TOKEN=your-token
-```
-
-> Never commit your `.env` file — it is already listed in `.gitignore`.
-
-### 3. Run
+## Uso
 
 ```bash
-python main.py                    # real AWS scan + AI analysis
-python main.py --mock             # demo with intentionally vulnerable sample data (no AWS needed)
-python main.py --collect-only     # only collect and save a snapshot
-python main.py --file snap.json   # analyze a saved snapshot
-python main.py --check-crew       # check if the CrewAI agent is online
-python main.py --region sa-east-1 --profile audit
+# Conta do perfil local, todas as regiões
+cspm-aws scan --profile auditoria
+
+# Regiões específicas, só falhas altas ou críticas quebram o pipeline
+cspm-aws scan --regions us-east-1,sa-east-1 --fail-on high
+
+# Várias contas via AssumeRole com ExternalId
+cspm-aws scan --role-arn arn:aws:iam::111111111111:role/CspmReadOnly \
+              --role-arn arn:aws:iam::222222222222:role/CspmReadOnly --external-id <id>
+
+# Exceções aceitas (FAIL vira MUTED, com motivo)
+cspm-aws scan --allowlist examples/allowlist.json
+
+# Reavaliar um inventário salvo, sem chamar a AWS
+cspm-aws scan --save-inventory
+cspm-aws scan --inventory cspm-output/inventory-123456789012.json
+
+cspm-aws checks             # lista o catálogo
 ```
 
-## Project structure
+Saídas em `cspm-output/` (ou `-o pasta`), formatos com `-f html,json,csv`.
+
+## Permissões
+
+- **Na própria conta:** use [`config/iam_policy_cspm_readonly.json`](config/iam_policy_cspm_readonly.json). Ela tem só as ações de leitura que os coletores chamam. Se faltar alguma permissão, aquela parte vira `ERROR` e o resto segue.
+- **Em outra conta:** crie nela uma role com essa política e o trust de [`config/cross_account_trust_policy.json`](config/cross_account_trust_policy.json), que exige `sts:ExternalId`.
+
+Nenhum dado sai da máquina onde a ferramenta roda.
+
+## Arquitetura
 
 ```
-.
-├── main.py                         ← CLI entry point (modes: real, mock, file, collect-only)
-├── src/
-│   ├── aws_collector.py            ← AWS data collection (IAM, EC2, S3, CloudTrail, RDS)
-│   └── crewai_client.py            ← CrewAI kickoff, status polling and report extraction
-├── config/
-│   └── iam_policy_cspm_readonly.json ← least-privilege IAM policy
-├── .env.example
-└── requirements.txt
+cspm_aws/
+├── cli.py            comandos scan, demo, checks, ui
+├── session.py        credenciais, AssumeRole, regiões habilitadas
+├── collectors/       APIs da AWS → inventário JSON (global e por região)
+├── checks/           catálogo: uma função por checagem, registrada com @check
+├── engine.py         coleta em paralelo, roda checagens, aplica exceções
+├── reporters/        terminal, JSON, CSV, HTML
+├── ui/               painel local (servidor HTTP + página única)
+└── data/             inventário da conta fictícia usada no demo
 ```
 
-## Security decisions
+Coleta e avaliação são separadas: as checagens leem apenas o inventário. Isso permite testar sem AWS, reavaliar inventários salvos e adicionar uma checagem sem tocar na coleta. Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
-- **Least privilege:** the collector only needs read-only permissions.
-- **No secrets in code:** credentials come from the AWS CLI profile and environment variables.
-- **Mock mode:** lets you test the full pipeline without touching a real AWS account.
-- **Fault tolerant:** if one service fails, the error is recorded and the scan continues with the others.
+## Testes
 
-## Stack
+```bash
+pip install -e ".[dev]"
+pytest
+```
 
-Python · boto3 · requests · CrewAI (AI agents) · AWS (IAM, EC2, S3, CloudTrail, RDS)
+Os testes de ponta a ponta sobem uma AWS simulada com [moto](https://github.com/getmoto/moto), criam recursos com falhas de propósito e recursos corretos, rodam os **coletores reais** e conferem o resultado de cada checagem. O inventário do `demo` é gerado do mesmo ambiente por `tools/gerar_demo.py`.
 
-## Author
+## Limites conhecidos
 
-**Jean Rodrigues** · Cybersecurity Analyst & Python Developer · [@Jeanrlx](https://github.com/Jeanrlx)
+- Validado com AWS simulada (moto) e numa conta real de laboratório quase vazia (17 regiões, ~33 s). Ainda não testado em conta grande ou em AWS Organizations.
+- O IAM Access Analyzer não existe no moto, então essa coleta só roda contra AWS real.
+- Não calcula permissão efetiva (SCP, permission boundary, conditions). Isso é escopo de CIEM, previsto para o futuro.
+- Avalia configuração, não detecta ameaça em tempo real (papel de GuardDuty ou SIEM).
+
+## Roadmap
+
+- Laboratório com Terraform vulnerável de propósito para validar cada checagem em conta real.
+- Opção para ignorar regiões sem uso (hoje recursos padrão, como a VPC default, geram falhas em todas as regiões).
+- Mais serviços: Lambda, ECS/EKS, Secrets Manager, ELB, CloudFront.
+- Exportação no formato ASFF (Security Hub).
+- CIEM: caminhos de escalada de privilégio e permissões sem uso.
+
+## Autor
+
+Jean Rodrigues · [LinkedIn](https://www.linkedin.com/in/imjeanrodrigues) · [janthesec.com](https://janthesec.com) · [@Jeanrlx](https://github.com/Jeanrlx)
