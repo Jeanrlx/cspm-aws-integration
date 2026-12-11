@@ -126,4 +126,4 @@ Os testes de ponta a ponta sobem uma AWS simulada com [moto](https://github.com/
 
 ## Autor
 
-Jean Rodrigues · [@Jeanrlx](https://github.com/Jeanrlx)
+Jean Rodrigues · [LinkedIn](https://www.linkedin.com/in/imjeanrodrigues) · [janthesec.com](https://janthesec.com) · [@Jeanrlx](https://github.com/Jeanrlx)
