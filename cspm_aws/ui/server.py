@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import re
 import secrets
 import threading
@@ -245,8 +246,9 @@ def make_handler(app: App):
 
 
 class _Server(ThreadingHTTPServer):
-    # Sem SO_REUSEADDR: no Windows ele deixa dois painéis escutarem na mesma porta.
-    allow_reuse_address = False
+    # No Windows, SO_REUSEADDR deixa dois painéis escutarem na mesma porta: desliga lá.
+    # Em Linux/macOS ele só evita "porta ocupada" logo após reiniciar (TIME_WAIT).
+    allow_reuse_address = os.name != "nt"
 
 
 def serve(data_dir="cspm-output", port=8765, open_browser=True):
