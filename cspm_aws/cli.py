@@ -103,6 +103,11 @@ def cmd_checks(args):
     return 0
 
 
+def cmd_ui(args) -> int:
+    from .ui.server import serve
+    return serve(data_dir=args.data_dir, port=args.port, open_browser=not args.no_browser)
+
+
 def build_parser():
     p = argparse.ArgumentParser(prog="cspm-aws", description="Verificação de postura de segurança em contas AWS.")
     p.add_argument("--version", action="version", version=f"cspm-aws {__version__}")
@@ -140,6 +145,13 @@ def build_parser():
     c.add_argument("-v", "--verbose", action="store_true", default=argparse.SUPPRESS)
     c.add_argument("--markdown", action="store_true")
     c.set_defaults(func=cmd_checks)
+
+    u = sub.add_parser("ui", help="abre a interface no navegador (análise com um clique)")
+    u.add_argument("-v", "--verbose", action="store_true", default=argparse.SUPPRESS)
+    u.add_argument("--port", type=int, default=8765, help="porta local (padrão 8765)")
+    u.add_argument("--data-dir", default="cspm-output", help="onde guardar o histórico (padrão cspm-output)")
+    u.add_argument("--no-browser", action="store_true", help="não abre o navegador sozinho")
+    u.set_defaults(func=cmd_ui)
     return p
 
 

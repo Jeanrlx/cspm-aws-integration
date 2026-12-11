@@ -10,7 +10,8 @@ Projeto acadêmico de Jean Rodrigues (Defesa Cibernética, FIAP), reescrito do z
 
 ```bash
 pip install .
-cspm-aws demo          # conta fictícia, sem AWS: gera o relatório em cspm-output/
+cspm-aws ui            # abre a interface no navegador
+cspm-aws demo          # ou só o relatório da conta fictícia, sem AWS, em cspm-output/
 ```
 
 ## O que faz
@@ -33,6 +34,23 @@ Cobertura atual (catálogo completo em [docs/CHECKS.md](docs/CHECKS.md)):
 | CloudTrail | 5 | trail multi-região, logging ativo, validação de integridade, KMS, logs do bucket |
 | RDS | 5 | público, criptografia, backup, Multi-AZ, atualização automática |
 | KMS, Config, GuardDuty | 3 | rotação de chave, recorder ativo, detector ativo |
+
+## Interface
+
+`cspm-aws ui` abre um painel local no navegador (no Windows, basta clicar duas vezes em `iniciar-cspm.bat`, que cria o ambiente Python na primeira vez).
+
+![Visão geral do painel](docs/painel-visao-geral.png)
+
+| Aba | O que mostra |
+|---|---|
+| **Nova análise** | Escolha do perfil do AWS CLI e das regiões, botão de análise com barra de progresso, ou a conta de exemplo |
+| **Visão geral** | Score, falhas por severidade, conformidade por serviço, maiores riscos e variação desde a análise anterior da mesma conta |
+| **Relatório** | Todos os resultados, com filtros por serviço, severidade, status, região e busca; cada linha abre detalhe, risco, correção e referências CIS/Security Hub |
+| **Melhorias** | Plano de ação: uma ação por checagem com falha, ordenada por severidade e recursos afetados, com o ganho de score de cada correção |
+| **Serviços** | Um cartão por serviço com score e falhas por severidade; o clique filtra o relatório |
+| **Histórico** | Análises salvas, com abrir, excluir e exportar em HTML, CSV ou JSON |
+
+O painel escuta só em `127.0.0.1`, confere o cabeçalho `Host`, exige um token por sessão em toda chamada da API e usa CSP com nonce. Credenciais nunca passam pela tela: ficam no AWS CLI. O histórico fica em `cspm-output/scans/`.
 
 ## Uso
 
@@ -70,12 +88,13 @@ Nenhum dado sai da máquina onde a ferramenta roda.
 
 ```
 cspm_aws/
-├── cli.py            comandos scan, demo, checks
+├── cli.py            comandos scan, demo, checks, ui
 ├── session.py        credenciais, AssumeRole, regiões habilitadas
 ├── collectors/       APIs da AWS → inventário JSON (global e por região)
 ├── checks/           catálogo: uma função por checagem, registrada com @check
 ├── engine.py         coleta em paralelo, roda checagens, aplica exceções
 ├── reporters/        terminal, JSON, CSV, HTML
+├── ui/               painel local (servidor HTTP + página única)
 └── data/             inventário da conta fictícia usada no demo
 ```
 
@@ -102,7 +121,7 @@ Os testes de ponta a ponta sobem uma AWS simulada com [moto](https://github.com/
 - Laboratório com Terraform vulnerável de propósito para validar cada checagem em conta real.
 - Opção para ignorar regiões sem uso (hoje recursos padrão, como a VPC default, geram falhas em todas as regiões).
 - Mais serviços: Lambda, ECS/EKS, Secrets Manager, ELB, CloudFront.
-- Exportação no formato ASFF (Security Hub) e histórico entre varreduras.
+- Exportação no formato ASFF (Security Hub).
 - CIEM: caminhos de escalada de privilégio e permissões sem uso.
 
 ## Autor

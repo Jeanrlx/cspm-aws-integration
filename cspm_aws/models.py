@@ -53,6 +53,12 @@ class Finding:
     compliance: dict
     muted_reason: str | None = None
 
+    @classmethod
+    def from_dict(cls, d: dict) -> "Finding":
+        d = dict(d)
+        d["status"], d["severity"] = Status(d["status"]), Severity(d["severity"])
+        return cls(**d)
+
     def to_dict(self) -> dict:
         d = asdict(self)
         d["status"] = self.status.value
@@ -88,6 +94,12 @@ class ScanResult:
             "fail_by_severity": fail_by_sev,
             "by_service": dict(sorted(by_service.items())),
         }
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "ScanResult":
+        return cls(account_id=d["account_id"], regions=d["regions"], started_at=d["started_at"],
+                   finished_at=d["finished_at"], findings=[Finding.from_dict(f) for f in d["findings"]],
+                   collection_errors=d.get("collection_errors", []))
 
     def to_dict(self) -> dict:
         return {

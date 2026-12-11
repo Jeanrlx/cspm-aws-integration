@@ -22,6 +22,7 @@ include = ["cspm_aws*"]
 
 [tool.setuptools.package-data]
 "cspm_aws.data" = ["*.json"]
+"cspm_aws.ui" = ["*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -31,7 +31,8 @@ def _error_text(e: Exception) -> str:
     return f"{type(e).__name__}: {e}"
 
 
-def build_inventory(session, regions: list, services: set | None = None, workers: int = 8) -> dict:
+def build_inventory(session, regions: list, services: set | None = None, workers: int = 8,
+                    progress=None) -> dict:
     """Coleta global e regional em paralelo. Falha de um serviço não para as outras."""
     account_id = session.account_id()
     inv = {
@@ -56,8 +57,10 @@ def build_inventory(session, regions: list, services: set | None = None, workers
 
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = {pool.submit(fn, session, region): (name, region) for name, region, fn in jobs}
-        for fut in as_completed(futures):
+        for done, fut in enumerate(as_completed(futures), 1):
             name, region = futures[fut]
+            if progress:
+                progress(done, len(futures), f"{name} {region or 'global'}")
             try:
                 data = normalize(fut.result())
                 if region is None:

@@ -1,0 +1,91 @@
+"""Interface local: segurança do servidor e fluxo da análise de exemplo."""
+
+import json
+import socket
+import threading
+import time
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from cspm_aws.ui.server import App, make_handler
+
+
+@pytest.fixture()
+def ui(tmp_path):
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    app = App(tmp_path, port)
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    yield app, f"http://127.0.0.1:{port}"
+    httpd.shutdown()
+    httpd.server_close()
+
+
+def call(url, method="GET", token=None, body=None, host=None):
+    req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None)
+    if token:
+        req.add_header("X-CSPM-Token", token)
+    if host:
+        req.add_header("Host", host)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            return r.status, r.headers, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read()
+
+
+def test_pagina_tem_token_e_csp(ui):
+    app, base = ui
+    code, headers, body = call(base + "/")
+    assert code == 200
+    html = body.decode()
+    assert app.token in html and "__NONCE__" not in html and "__TOKEN__" not in html
+    assert "script-src 'nonce-" in headers["Content-Security-Policy"]
+
+
+def test_api_exige_token(ui):
+    _, base = ui
+    assert call(base + "/api/scans")[0] == 403
+    assert call(base + "/api/scans", token="errado")[0] == 403
+
+
+def test_host_estranho_bloqueado(ui):
+    app, base = ui
+    assert call(base + "/", host="evil.example:80")[0] == 403
+    assert call(base + "/api/scans", token=app.token, host="evil.example")[0] == 403
+
+
+def test_validacao_de_entrada(ui):
+    app, base = ui
+    code, _, _ = call(base + "/api/scan", "POST", app.token, {"regions": ["us-east-1; rm -rf"]})
+    assert code == 400
+    code, _, _ = call(base + "/api/scan", "POST", app.token, {"profile": "nao-existe-xyz"})
+    assert code == 400
+    assert call(base + "/api/scans/..%2f..%2fetc", token=app.token)[0] == 400
+
+
+def test_fluxo_demo_e_exportacao(ui):
+    app, base = ui
+    code, _, _ = call(base + "/api/scan", "POST", app.token, {"demo": True})
+    assert code == 202
+    for _ in range(100):
+        st = json.loads(call(base + "/api/status", token=app.token)[2])
+        if st["state"] != "running":
+            break
+        time.sleep(0.05)
+    assert st["state"] == "done", st
+    scans = json.loads(call(base + "/api/scans", token=app.token)[2])["scans"]
+    assert len(scans) == 1 and scans[0]["demo"] is True
+    sid = scans[0]["id"]
+    data = json.loads(call(f"{base}/api/scans/{sid}", token=app.token)[2])
+    assert data["summary"]["by_status"]["FAIL"] > 0
+    for fmt, marker in (("html", b"<!DOCTYPE html"), ("csv", b"check_id"), ("json", b'"accounts"')):
+        code, _, body = call(f"{base}/api/scans/{sid}/export/{fmt}", token=app.token)
+        assert code == 200 and marker in body[:400]
+    assert call(f"{base}/api/scans/{sid}", "DELETE", app.token)[0] == 200
+    assert json.loads(call(base + "/api/scans", token=app.token)[2])["scans"] == []
