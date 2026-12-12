@@ -1,0 +1,759 @@
+{
+ "schema": 1,
+ "account_id": "123456789012",
+ "collected_at": "2026-12-11T17:00:00+00:00",
+ "regions": [
+  "us-east-1",
+  "sa-east-1"
+ ],
+ "global": {
+  "iam": {
+   "summary": {
+    "GroupPolicySizeQuota": 5120,
+    "InstanceProfilesQuota": 1000,
+    "Policies": 2,
+    "GroupsPerUserQuota": 10,
+    "InstanceProfiles": 0,
+    "AttachedPoliciesPerUserQuota": 10,
+    "Users": 3,
+    "PoliciesQuota": 1500,
+    "Providers": 0,
+    "AccountMFAEnabled": 0,
+    "AccessKeysPerUserQuota": 2,
+    "AssumeRolePolicySizeQuota": 2048,
+    "PolicyVersionsInUseQuota": 10000,
+    "GlobalEndpointTokenVersion": 1,
+    "VersionsPerPolicyQuota": 5,
+    "AttachedPoliciesPerGroupQuota": 10,
+    "PolicySizeQuota": 6144,
+    "Groups": 2,
+    "AccountSigningCertificatesPresent": 0,
+    "UsersQuota": 5000,
+    "ServerCertificatesQuota": 20,
+    "MFADevices": 1,
+    "UserPolicySizeQuota": 2048,
+    "PolicyVersionsInUse": 4,
+    "ServerCertificates": 0,
+    "Roles": 4,
+    "RolesQuota": 1000,
+    "SigningCertificatesPerUserQuota": 2,
+    "MFADevicesInUse": 1,
+    "RolePolicySizeQuota": 10240,
+    "AttachedPoliciesPerRoleQuota": 10,
+    "AccountAccessKeysPresent": 0,
+    "GroupsQuota": 300
+   },
+   "users": [
+    {
+     "name": "admin-user",
+     "arn": "arn:aws:iam::123456789012:user/admin-user",
+     "created": "2026-12-11 17:14:10.445575+00:00",
+     "groups": [],
+     "attached_policies": [
+      "arn:aws:iam::aws:policy/AdministratorAccess"
+     ],
+     "inline_policies": {},
+     "access_keys": [
+      {
+       "id": "AKIAEXAMPLE0000001",
+       "status": "Active",
+       "created": "2026-12-11 17:14:10.460620+00:00"
+      }
+     ],
+     "mfa_devices": 0
+    },
+    {
+     "name": "dev-ana",
+     "arn": "arn:aws:iam::123456789012:user/dev-ana",
+     "created": "2026-12-11 17:14:10.468353+00:00",
+     "groups": [
+      "admins"
+     ],
+     "attached_policies": [],
+     "inline_policies": {
+      "tudo": {
+       "Version": "2012-10-17",
+       "Statement": [
+        {
+         "Effect": "Allow",
+         "Action": "*",
+         "Resource": "*"
+        }
+       ]
+      }
+     },
+     "access_keys": [],
+     "mfa_devices": 0
+    },
+    {
+     "name": "ops-carla",
+     "arn": "arn:aws:iam::123456789012:user/ops-carla",
+     "created": "2026-12-11 17:14:10.476206+00:00",
+     "groups": [
+      "leitura"
+     ],
+     "attached_policies": [],
+     "inline_policies": {},
+     "access_keys": [],
+     "mfa_devices": 1
+    }
+   ],
+   "groups": [
+    {
+     "name": "admins",
+     "attached_policies": [
+      "arn:aws:iam::aws:policy/AdministratorAccess"
+     ]
+    },
+    {
+     "name": "leitura",
+     "attached_policies": []
+    }
+   ],
+   "roles": [
+    {
+     "name": "vendor-backup",
+     "arn": "arn:aws:iam::123456789012:role/vendor-backup",
+     "path": "/",
+     "trust_policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::210987654321:root"
+        },
+        "Action": "sts:AssumeRole",
+        "Condition": {
+         "StringEquals": {
+          "sts:ExternalId": "a1b2c3"
+         }
+        }
+       }
+      ]
+     }
+    },
+    {
+     "name": "lambda-exec",
+     "arn": "arn:aws:iam::123456789012:role/lambda-exec",
+     "path": "/",
+     "trust_policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "Service": "lambda.amazonaws.com"
+        },
+        "Action": "sts:AssumeRole"
+       }
+      ]
+     }
+    },
+    {
+     "name": "vendor-monitoring",
+     "arn": "arn:aws:iam::123456789012:role/vendor-monitoring",
+     "path": "/",
+     "trust_policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "arn:aws:iam::210987654321:root"
+        },
+        "Action": "sts:AssumeRole"
+       }
+      ]
+     }
+    },
+    {
+     "name": "debug-access",
+     "arn": "arn:aws:iam::123456789012:role/debug-access",
+     "path": "/",
+     "trust_policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": {
+         "AWS": "*"
+        },
+        "Action": "sts:AssumeRole"
+       }
+      ]
+     }
+    }
+   ],
+   "customer_policies": [
+    {
+     "name": "legacy-full-access",
+     "arn": "arn:aws:iam::123456789012:policy/legacy-full-access",
+     "attachments": 1,
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Action": "*",
+        "Resource": "*"
+       }
+      ]
+     }
+    },
+    {
+     "name": "s3-read-reports",
+     "arn": "arn:aws:iam::123456789012:policy/s3-read-reports",
+     "attachments": 1,
+     "document": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::reports/*"
+       }
+      ]
+     }
+    }
+   ],
+   "password_policy": {
+    "MinimumPasswordLength": 8,
+    "RequireSymbols": false,
+    "RequireNumbers": false,
+    "RequireUppercaseCharacters": false,
+    "RequireLowercaseCharacters": false,
+    "AllowUsersToChangePassword": false,
+    "ExpirePasswords": false,
+    "MaxPasswordAge": 0,
+    "HardExpiry": false
+   },
+   "credential_report": [
+    {
+     "user": "admin-user",
+     "arn": "arn:aws:iam::123456789012:user/admin-user",
+     "user_creation_time": "2024-06-01T12:00:00+00:00",
+     "password_enabled": "true",
+     "password_last_used": "2025-01-10T09:00:00+00:00",
+     "password_last_changed": "2026-12-11T17:14:10+00:00",
+     "password_next_rotation": "not_supported",
+     "mfa_active": "false",
+     "access_key_1_active": "true",
+     "access_key_1_last_rotated": "2024-06-01T12:00:00+00:00",
+     "access_key_1_last_used_date": "N/A",
+     "access_key_1_last_used_region": "not_supported",
+     "access_key_1_last_used_service": "not_supported",
+     "access_key_2_active": "false",
+     "access_key_2_last_rotated": "N/A",
+     "access_key_2_last_used_date": "N/A",
+     "access_key_2_last_used_region": "not_supported",
+     "access_key_2_last_used_service": "not_supported",
+     "cert_1_active": "false",
+     "cert_1_last_rotated": "N/A",
+     "cert_2_active": "false",
+     "cert_2_last_rotated": "N/A"
+    },
+    {
+     "user": "dev-ana",
+     "arn": "arn:aws:iam::123456789012:user/dev-ana",
+     "user_creation_time": "2026-12-11T17:14:10+00:00",
+     "password_enabled": "false",
+     "password_last_used": "not_supported",
+     "password_last_changed": "2026-12-11T17:14:10+00:00",
+     "password_next_rotation": "not_supported",
+     "mfa_active": "false",
+     "access_key_1_active": "false",
+     "access_key_1_last_rotated": "N/A",
+     "access_key_1_last_used_date": "N/A",
+     "access_key_1_last_used_region": "not_supported",
+     "access_key_1_last_used_service": "not_supported",
+     "access_key_2_active": "false",
+     "access_key_2_last_rotated": "N/A",
+     "access_key_2_last_used_date": "N/A",
+     "access_key_2_last_used_region": "not_supported",
+     "access_key_2_last_used_service": "not_supported",
+     "cert_1_active": "false",
+     "cert_1_last_rotated": "N/A",
+     "cert_2_active": "false",
+     "cert_2_last_rotated": "N/A"
+    },
+    {
+     "user": "ops-carla",
+     "arn": "arn:aws:iam::123456789012:user/ops-carla",
+     "user_creation_time": "2026-12-11T17:14:10+00:00",
+     "password_enabled": "true",
+     "password_last_used": "no_information",
+     "password_last_changed": "2026-12-11T17:14:10+00:00",
+     "password_next_rotation": "not_supported",
+     "mfa_active": "true",
+     "access_key_1_active": "false",
+     "access_key_1_last_rotated": "N/A",
+     "access_key_1_last_used_date": "N/A",
+     "access_key_1_last_used_region": "not_supported",
+     "access_key_1_last_used_service": "not_supported",
+     "access_key_2_active": "false",
+     "access_key_2_last_rotated": "N/A",
+     "access_key_2_last_used_date": "N/A",
+     "access_key_2_last_used_region": "not_supported",
+     "access_key_2_last_used_service": "not_supported",
+     "cert_1_active": "false",
+     "cert_1_last_rotated": "N/A",
+     "cert_2_active": "false",
+     "cert_2_last_rotated": "N/A"
+    }
+   ],
+   "cloudshell_full_access": {
+    "users": [],
+    "groups": [],
+    "roles": []
+   },
+   "support_access": {
+    "users": [],
+    "groups": [],
+    "roles": []
+   }
+  },
+  "s3": {
+   "account_public_access_block": null,
+   "buckets": [
+    {
+     "name": "acme-public-site",
+     "region": "us-east-1",
+     "public_access_block": null,
+     "policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Allow",
+        "Principal": "*",
+        "Action": "s3:GetObject",
+        "Resource": "arn:aws:s3:::acme-public-site/*"
+       }
+      ]
+     },
+     "acl_grants": [
+      {
+       "Grantee": {
+        "ID": "75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      }
+     ],
+     "versioning": "Disabled",
+     "logging": false,
+     "encryption": null
+    },
+    {
+     "name": "acme-logs",
+     "region": "us-east-1",
+     "public_access_block": null,
+     "policy": null,
+     "acl_grants": [
+      {
+       "Grantee": {
+        "ID": "75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      },
+      {
+       "Grantee": {
+        "Type": "Group",
+        "URI": "http://acs.amazonaws.com/groups/s3/LogDelivery"
+       },
+       "Permission": "READ_ACP"
+      }
+     ],
+     "versioning": "Disabled",
+     "logging": false,
+     "encryption": null
+    },
+    {
+     "name": "acme-trail",
+     "region": "us-east-1",
+     "public_access_block": null,
+     "policy": null,
+     "acl_grants": [
+      {
+       "Grantee": {
+        "ID": "75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      }
+     ],
+     "versioning": "Disabled",
+     "logging": false,
+     "encryption": null
+    },
+    {
+     "name": "acme-reports",
+     "region": "us-east-1",
+     "public_access_block": {
+      "BlockPublicAcls": true,
+      "IgnorePublicAcls": true,
+      "BlockPublicPolicy": true,
+      "RestrictPublicBuckets": true
+     },
+     "policy": {
+      "Version": "2012-10-17",
+      "Statement": [
+       {
+        "Effect": "Deny",
+        "Principal": "*",
+        "Action": "s3:*",
+        "Resource": [
+         "arn:aws:s3:::acme-reports",
+         "arn:aws:s3:::acme-reports/*"
+        ],
+        "Condition": {
+         "Bool": {
+          "aws:SecureTransport": "false"
+         }
+        }
+       }
+      ]
+     },
+     "acl_grants": [
+      {
+       "Grantee": {
+        "ID": "75aa57f09aa0c8caeab4f8c24e99d10f8e7faeebf76c078efc7c6caea54ba06a",
+        "Type": "CanonicalUser"
+       },
+       "Permission": "FULL_CONTROL"
+      }
+     ],
+     "versioning": "Enabled",
+     "logging": true,
+     "encryption": null
+    }
+   ]
+  }
+ },
+ "regional": {
+  "us-east-1": {
+   "ec2": {
+    "security_groups": [
+     {
+      "id": "sg-00497547faea3cc41",
+      "name": "default",
+      "vpc_id": "vpc-36e56dde24573864e",
+      "ingress": [],
+      "egress": [
+       {
+        "IpProtocol": "-1",
+        "UserIdGroupPairs": [],
+        "IpRanges": [
+         {
+          "CidrIp": "0.0.0.0/0"
+         }
+        ],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+       }
+      ]
+     },
+     {
+      "id": "sg-6462c14007fde7aa9",
+      "name": "web-admin",
+      "vpc_id": "vpc-36e56dde24573864e",
+      "ingress": [
+       {
+        "IpProtocol": "tcp",
+        "FromPort": 22,
+        "ToPort": 22,
+        "UserIdGroupPairs": [],
+        "IpRanges": [
+         {
+          "CidrIp": "0.0.0.0/0"
+         }
+        ],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+       },
+       {
+        "IpProtocol": "tcp",
+        "FromPort": 3389,
+        "ToPort": 3389,
+        "UserIdGroupPairs": [],
+        "IpRanges": [],
+        "Ipv6Ranges": [
+         {
+          "CidrIpv6": "::/0"
+         }
+        ],
+        "PrefixListIds": []
+       }
+      ],
+      "egress": [
+       {
+        "IpProtocol": "-1",
+        "UserIdGroupPairs": [],
+        "IpRanges": [
+         {
+          "CidrIp": "0.0.0.0/0"
+         }
+        ],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+       }
+      ]
+     },
+     {
+      "id": "sg-358dc2bf464154361",
+      "name": "web-https",
+      "vpc_id": "vpc-36e56dde24573864e",
+      "ingress": [
+       {
+        "IpProtocol": "tcp",
+        "FromPort": 443,
+        "ToPort": 443,
+        "UserIdGroupPairs": [],
+        "IpRanges": [
+         {
+          "CidrIp": "0.0.0.0/0"
+         }
+        ],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+       }
+      ],
+      "egress": [
+       {
+        "IpProtocol": "-1",
+        "UserIdGroupPairs": [],
+        "IpRanges": [
+         {
+          "CidrIp": "0.0.0.0/0"
+         }
+        ],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+       }
+      ]
+     }
+    ],
+    "instances": [
+     {
+      "id": "i-1e2f423c68e2835bb",
+      "state": "running",
+      "public_ip": "54.214.6.58",
+      "http_tokens": "optional",
+      "http_endpoint": "enabled",
+      "name": "web-01"
+     },
+     {
+      "id": "i-9d448e247aa7bb906",
+      "state": "running",
+      "public_ip": "54.214.96.83",
+      "http_tokens": "required",
+      "http_endpoint": "enabled",
+      "name": "web-02"
+     }
+    ],
+    "vpcs": [
+     {
+      "id": "vpc-36e56dde24573864e",
+      "default": true
+     }
+    ],
+    "flow_logs_vpcs": [],
+    "network_acls": [
+     {
+      "id": "acl-80a4152638fd4a33b",
+      "vpc_id": "vpc-36e56dde24573864e",
+      "entries": [
+       {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": true,
+        "Protocol": "-1",
+        "RuleAction": "allow",
+        "RuleNumber": 100
+       },
+       {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": true,
+        "Protocol": "-1",
+        "RuleAction": "deny",
+        "RuleNumber": 32767
+       },
+       {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": false,
+        "Protocol": "-1",
+        "RuleAction": "allow",
+        "RuleNumber": 100
+       },
+       {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": false,
+        "Protocol": "-1",
+        "RuleAction": "deny",
+        "RuleNumber": 32767
+       }
+      ]
+     }
+    ],
+    "ebs_default_encryption": false
+   },
+   "cloudtrail": {
+    "trails": [
+     {
+      "name": "management-events",
+      "arn": "arn:aws:cloudtrail:us-east-1:123456789012:trail/management-events",
+      "home_region": "us-east-1",
+      "multi_region": false,
+      "log_validation": false,
+      "kms_key_id": null,
+      "s3_bucket": "acme-trail",
+      "is_logging": true,
+      "event_selectors": {
+       "basic": [],
+       "advanced": []
+      }
+     }
+    ]
+   },
+   "rds": {
+    "instances": [
+     {
+      "id": "prod-db",
+      "engine": "mysql",
+      "public": true,
+      "encrypted": false,
+      "multi_az": false,
+      "backup_retention": 0,
+      "auto_minor_upgrade": false
+     },
+     {
+      "id": "app-db",
+      "engine": "postgres",
+      "public": false,
+      "encrypted": true,
+      "multi_az": true,
+      "backup_retention": 7,
+      "auto_minor_upgrade": true
+     }
+    ]
+   },
+   "kms": {
+    "customer_keys": [
+     {
+      "id": "52d39391-3c34-4013-a67f-5e8c81aca156",
+      "arn": "arn:aws:kms:us-east-1:123456789012:key/52d39391-3c34-4013-a67f-5e8c81aca156",
+      "rotation": false
+     },
+     {
+      "id": "a2404f67-66d0-4351-b06e-e27b88da8134",
+      "arn": "arn:aws:kms:us-east-1:123456789012:key/a2404f67-66d0-4351-b06e-e27b88da8134",
+      "rotation": true
+     }
+    ]
+   },
+   "config": {
+    "recorders": []
+   },
+   "guardduty": {
+    "detectors": []
+   },
+   "accessanalyzer": {
+    "analyzers": []
+   }
+  },
+  "sa-east-1": {
+   "ec2": {
+    "security_groups": [
+     {
+      "id": "sg-9c14f55e95a5e3a4d",
+      "name": "default",
+      "vpc_id": "vpc-9d40c304d132342c4",
+      "ingress": [],
+      "egress": [
+       {
+        "IpProtocol": "-1",
+        "UserIdGroupPairs": [],
+        "IpRanges": [
+         {
+          "CidrIp": "0.0.0.0/0"
+         }
+        ],
+        "Ipv6Ranges": [],
+        "PrefixListIds": []
+       }
+      ]
+     }
+    ],
+    "instances": [],
+    "vpcs": [
+     {
+      "id": "vpc-9d40c304d132342c4",
+      "default": true
+     }
+    ],
+    "flow_logs_vpcs": [],
+    "network_acls": [
+     {
+      "id": "acl-a3f3579c86826dc2f",
+      "vpc_id": "vpc-9d40c304d132342c4",
+      "entries": [
+       {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": true,
+        "Protocol": "-1",
+        "RuleAction": "allow",
+        "RuleNumber": 100
+       },
+       {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": true,
+        "Protocol": "-1",
+        "RuleAction": "deny",
+        "RuleNumber": 32767
+       },
+       {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": false,
+        "Protocol": "-1",
+        "RuleAction": "allow",
+        "RuleNumber": 100
+       },
+       {
+        "CidrBlock": "0.0.0.0/0",
+        "Egress": false,
+        "Protocol": "-1",
+        "RuleAction": "deny",
+        "RuleNumber": 32767
+       }
+      ]
+     }
+    ],
+    "ebs_default_encryption": true
+   },
+   "cloudtrail": {
+    "trails": []
+   },
+   "rds": {
+    "instances": []
+   },
+   "kms": {
+    "customer_keys": []
+   },
+   "config": {
+    "recorders": []
+   },
+   "guardduty": {
+    "detectors": [
+     {
+      "id": "cc522bd6066276c0ac8b9ca774125881",
+      "status": "ENABLED"
+     }
+    ]
+   },
+   "accessanalyzer": {
+    "analyzers": []
+   }
+  }
+ },
+ "errors": []
+}
