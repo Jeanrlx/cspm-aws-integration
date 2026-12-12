@@ -1,13 +1,20 @@
 name: build
 # Gera o aplicativo (executável) para Windows, macOS e Linux.
 # Em todo PR/push: compila e testa (artefatos ficam na aba Actions).
-# Em tag v*: publica os arquivos numa Release do GitHub.
+# Publica numa Release do GitHub de três formas: tag v* enviada, Release criada no site
+# (os arquivos são anexados a ela) ou "Run workflow" com o campo versão preenchido.
 on:
   push:
     branches: [master]
     tags: ["v*"]
   pull_request:
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão a publicar (ex.: v2.0.0). Vazio = só compilar."
+        required: false
 permissions:
   contents: read
 jobs:
@@ -56,7 +63,9 @@ jobs:
           retention-days: 14
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: >
+      startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release' ||
+      (github.event_name == 'workflow_dispatch' && inputs.version != '')
     needs: app
     runs-on: ubuntu-latest
     permissions:
@@ -69,7 +78,19 @@ jobs:
       - name: Publicar Release
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REL_TAG: ${{ github.event.release.tag_name }}
+          IN_VERSION: ${{ inputs.version }}
         run: |
-          sha256sum dist/* | sed 's#dist/##' > dist/SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
-            --title "CSPM AWS $GITHUB_REF_NAME" --generate-notes
+          cd dist && sha256sum * > SHA256SUMS.txt && cd ..
+          case "$EVENT" in
+            release) TAG="$REL_TAG" ;;
+            workflow_dispatch) TAG="$IN_VERSION" ;;
+            *) TAG="$GITHUB_REF_NAME" ;;
+          esac
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "CSPM AWS $TAG" --generate-notes
+          fi
