@@ -1,0 +1,16 @@
+[
+  {"check_id": "ec2_sg_no_admin_ports_ipv4", "status": "FAIL", "contains": "cspm-lab-ssh-aberto"},
+  {"check_id": "ec2_sg_no_admin_ports_ipv6", "status": "FAIL", "contains": "cspm-lab-ssh-aberto"},
+  {"check_id": "ec2_sg_no_admin_ports_ipv4", "status": "PASS", "contains": "cspm-lab-https-ok"},
+  {"check_id": "s3_bucket_public_access_block", "status": "FAIL", "contains": "-fraco", "optional": true, "nota": "se o bloqueio de acesso público estiver ligado na CONTA, a checagem passa para todos os buckets"},
+  {"check_id": "s3_bucket_public_access_block", "status": "PASS", "contains": "-correto", "optional": true, "nota": "se o bloqueio de acesso público estiver ligado na CONTA, a checagem passa para todos os buckets"},
+  {"check_id": "s3_bucket_secure_transport", "status": "FAIL", "contains": "-fraco"},
+  {"check_id": "s3_bucket_secure_transport", "status": "PASS", "contains": "-correto"},
+  {"check_id": "s3_bucket_versioning", "status": "FAIL", "contains": "-fraco"},
+  {"check_id": "s3_bucket_versioning", "status": "PASS", "contains": "-correto"},
+  {"check_id": "iam_inline_policy_no_full_admin", "status": "FAIL", "contains": "user/cspm-lab-inerte"},
+  {"check_id": "iam_user_no_direct_policies", "status": "FAIL", "contains": "user/cspm-lab-inerte"},
+  {"check_id": "iam_user_no_administrator_access", "status": "FAIL", "contains": "user/cspm-lab-inerte"},
+  {"check_id": "iam_customer_policy_no_full_admin", "status": "FAIL", "contains": "cspm-lab-tudo"},
+  {"check_id": "iam_role_cross_account_external_id", "status": "FAIL", "contains": "role/cspm-lab-terceiro"}
+]
