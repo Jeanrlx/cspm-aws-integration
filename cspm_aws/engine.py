@@ -89,11 +89,19 @@ def _missing(inv, check, region) -> list:
     return out
 
 
+@functools.lru_cache(maxsize=1)
+def attack_map() -> dict:
+    """Mapeamento checagem → técnicas MITRE ATT&CK (data/attack.json, conferido na base STIX oficial)."""
+    from importlib import resources
+    return json.loads(resources.files("cspm_aws.data").joinpath("attack.json").read_text(encoding="utf-8"))
+
+
 def _finding(check, inv, region, status, resource, detail) -> Finding:
     m = check.meta
     return Finding(check_id=m.id, status=status, severity=m.severity, service=m.service, title=m.title,
                    account_id=inv["account_id"], region=region, resource_id=str(resource), detail=detail,
-                   risk=m.risk, remediation=m.remediation, compliance=dict(m.compliance))
+                   risk=m.risk, remediation=m.remediation, compliance=dict(m.compliance),
+                   attack=list(attack_map()["checks"].get(m.id, [])))
 
 
 def regions_in_use(inv: dict) -> list:

@@ -126,3 +126,14 @@ def test_conta_vazia_mantem_regiao_principal():
            "errors": []}
     r = scan_inventory(inv, only_used_regions=True)
     assert r.regions == ["us-east-1"] and r.skipped_regions == ["ap-south-1"]
+
+
+def test_mapeamento_attack_consistente():
+    from cspm_aws.engine import attack_map
+    am = attack_map()
+    ids = set(load_all())
+    assert set(am["checks"]) <= ids, set(am["checks"]) - ids
+    used = {t for ts in am["checks"].values() for t in ts}
+    assert used == set(am["techniques"])
+    for t, v in am["techniques"].items():
+        assert v["url"].startswith("https://attack.mitre.org/techniques/") and v["name"] and v["tactics"]

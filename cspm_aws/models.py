@@ -52,6 +52,7 @@ class Finding:
     remediation: str
     compliance: dict
     muted_reason: str | None = None
+    attack: list = field(default_factory=list)   # técnicas MITRE ATT&CK que a falha facilita
 
     @classmethod
     def from_dict(cls, d: dict) -> "Finding":

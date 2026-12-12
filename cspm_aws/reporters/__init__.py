@@ -10,7 +10,7 @@ from ..models import Status
 from .html import render_html
 
 CSV_FIELDS = ["account_id", "region", "service", "check_id", "status", "severity", "resource_id",
-              "title", "detail", "compliance", "remediation", "muted_reason"]
+              "title", "detail", "compliance", "attack", "remediation", "muted_reason"]
 
 
 def merged_summary(results: list) -> dict:
@@ -29,8 +29,12 @@ def merged_summary(results: list) -> dict:
 
 
 def to_json(results: list) -> dict:
+    from ..engine import attack_map
+    am = attack_map()
+    used = sorted({t for r in results for f in r.findings for t in f.attack})
     return {"tool": "cspm-aws", "version": __version__, "summary": merged_summary(results),
-            "accounts": [r.to_dict() for r in results]}
+            "accounts": [r.to_dict() for r in results],
+            "attack": {"source": am["source"], "techniques": {t: am["techniques"][t] for t in used}}}
 
 
 def write_json(results: list, path: str):
@@ -46,6 +50,7 @@ def write_csv(results: list, path: str):
             for f in r.findings:
                 row = f.to_dict()
                 row["compliance"] = "; ".join(f"{k} {v}" for k, v in f.compliance.items())
+                row["attack"] = "; ".join(f.attack)
                 w.writerow(row)
 
 

@@ -107,6 +107,10 @@ code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(-
 .hide{display:none!important}
 .mt{margin-top:14px}
 .chk{display:block;margin-top:10px}
+.atts{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+a.att{text-decoration:none;color:var(--fg)}a.att:hover{border-color:var(--fg)}
+.attrow{display:grid;grid-template-columns:minmax(220px,1.4fr) minmax(140px,1fr) 2fr 80px;gap:10px;align-items:center;padding:6px 0;cursor:pointer;border-top:1px solid var(--line)}
+.attrow:first-child{border-top:0}.attrow:hover .nm{text-decoration:underline}
 .tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--mut)}
 @media (max-width:820px){body{flex-direction:column}.side{width:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px}
 nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{height:auto}.content{padding:16px}.tbl{max-height:none}}
@@ -187,6 +191,11 @@ nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{hei
         <div class="card"><h2>Por serviço</h2><div id="ovSvc"></div></div>
         <div class="card"><h2>Maiores riscos</h2><div id="ovTop"></div></div>
       </div>
+      <div class="card mt">
+        <h2>MITRE ATT&amp;CK: técnicas que as falhas facilitam</h2>
+        <div class="small muted" id="ovAttSrc"></div>
+        <div id="ovAtt"></div>
+      </div>
     </section>
 
     <!-- RELATÓRIO -->
@@ -196,6 +205,7 @@ nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{hei
         <select id="fSev" aria-label="Severidade"></select>
         <select id="fSt" aria-label="Status"></select>
         <select id="fReg" aria-label="Região"></select>
+        <select id="fAtt" aria-label="Técnica MITRE ATT&CK"></select>
         <input type="search" id="fQ" placeholder="Buscar recurso, checagem ou detalhe" aria-label="Buscar">
         <button class="btn" id="fClear">Limpar</button>
       </div>
@@ -491,6 +501,7 @@ function renderOverview() {
     row.addEventListener("click", () => { setReportFilter({svc: name}); go("report"); });
     svc.append(row);
   }
+  renderAttack();
   const top = prioritized(state.findings.filter(f => f.status === "FAIL")).slice(0, 6);
   $("ovTop").replaceChildren(...(top.length ? top.map(g => {
     const r = el("div", {class: "toprisk"}, pill(g.f0.severity, SEV_PT[g.f0.severity]),
@@ -499,6 +510,23 @@ function renderOverview() {
     r.addEventListener("click", () => { go("fix"); setTimeout(() => { const n = $("fix-" + g.id); if (n) n.scrollIntoView({behavior: "smooth"}); }, 50); });
     return r;
   }) : [el("div", {class: "muted", text: "Nenhuma falha encontrada."})]));
+}
+function renderAttack() {
+  const T = TECH(), cnt = {};
+  for (const f of state.findings) if (f.status === "FAIL") for (const t of f.attack || []) cnt[t] = (cnt[t] || 0) + 1;
+  const ids = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || a.localeCompare(b));
+  $("ovAttSrc").textContent = state.scan.attack ? state.scan.attack.source + ". Mapeamento feito por este projeto." : "";
+  const max = Math.max(1, ...Object.values(cnt));
+  $("ovAtt").replaceChildren(...(ids.length ? ids.map(t => {
+    const bar = el("div", {class: "bar"}, el("i", {class: "f"}));
+    bar.children[0].style.width = (100 * cnt[t] / max) + "%";
+    const row = el("div", {class: "attrow"},
+      el("span", {class: "nm", text: t + " " + (T[t] ? T[t].name : "")}),
+      el("span", {class: "small muted", text: T[t] ? T[t].tactics.join(", ") : ""}),
+      bar, el("span", {class: "small", text: cnt[t] + " falha(s)"}));
+    row.addEventListener("click", () => { setReportFilter({att: t, st: "FAIL"}); go("report"); });
+    return row;
+  }) : [el("div", {class: "muted", text: state.scan.attack ? "Nenhuma falha ligada a técnicas ATT&CK." : "Análise antiga, feita antes do mapeamento ATT&CK."})]));
 }
 function serviceStats() {
   const m = new Map();
@@ -530,15 +558,18 @@ function fillFilters() {
   opts($("fSev"), "Todas as severidades", SEV, SEV_PT);
   opts($("fSt"), "Todos os status", ["FAIL", "PASS", "ERROR", "MUTED"], ST_PT);
   opts($("fReg"), "Todas as regiões", regs);
+  const techs = Object.keys(TECH()).sort();
+  opts($("fAtt"), "Todas as técnicas ATT&CK", techs, Object.fromEntries(techs.map(t => [t, t + " " + TECH()[t].name])));
   opts($("xSvc"), "Todos os serviços", state.services, svcUp);
   opts($("xSev"), "Todas as severidades", SEV, SEV_PT);
   $("cnt-report").textContent = state.findings.length;
 }
-function setReportFilter({svc = "", sev = "", st = "", reg = "", q = ""}) {
+function setReportFilter({svc = "", sev = "", st = "", reg = "", q = "", att = ""}) {
   $("fSvc").value = svc; $("fSev").value = sev; $("fSt").value = st; $("fReg").value = reg; $("fQ").value = q;
+  $("fAtt").value = att;
   renderReport();
 }
-["fSvc", "fSev", "fSt", "fReg"].forEach(id => $(id).addEventListener("change", renderReport));
+["fSvc", "fSev", "fSt", "fReg", "fAtt"].forEach(id => $(id).addEventListener("change", renderReport));
 $("fQ").addEventListener("input", renderReport);
 $("fClear").addEventListener("click", () => setReportFilter({}));
 
@@ -546,10 +577,10 @@ const MAX_ROWS = 600;
 function renderReport() {
   if (!state.scan) return;
   const svc = $("fSvc").value, sev = $("fSev").value, st = $("fSt").value, reg = $("fReg").value,
-    q = $("fQ").value.trim().toLowerCase();
+    att = $("fAtt").value, q = $("fQ").value.trim().toLowerCase();
   const order = {FAIL: 0, ERROR: 1, MUTED: 2, PASS: 3};
   const list = state.findings.filter(f => (!svc || f.service === svc) && (!sev || f.severity === sev) &&
-      (!st || f.status === st) && (!reg || f.region === reg) &&
+      (!st || f.status === st) && (!reg || f.region === reg) && (!att || (f.attack || []).includes(att)) &&
       (!q || (f.resource_id + " " + f.title + " " + f.detail + " " + f.check_id).toLowerCase().includes(q)))
     .sort((a, b) => order[a.status] - order[b.status] || SEV.indexOf(a.severity) - SEV.indexOf(b.severity));
   $("repCount").textContent = `${list.length} resultado(s)` + (list.length > MAX_ROWS ? ` · mostrando os ${MAX_ROWS} primeiros; refine os filtros` : "");
@@ -571,6 +602,12 @@ function renderReport() {
   }
   if (!list.length) body.append(el("tr", {}, el("td", {colspan: "6", class: "muted", text: "Nada com esses filtros."})));
 }
+const TECH = () => (state.scan && state.scan.attack && state.scan.attack.techniques) || {};
+function attackLinks(f) {
+  const T = TECH();
+  return (f.attack || []).map(t => el("a", {class: "tag att", href: T[t] ? T[t].url : "https://attack.mitre.org/",
+    target: "_blank", rel: "noopener noreferrer", text: t + (T[t] ? " " + T[t].name : "")}));
+}
 function refs(f) { return Object.entries(f.compliance || {}).map(([k, v]) => k + " " + v).join(" · "); }
 function detailRow(f) {
   const td = el("td", {colspan: "6"},
@@ -579,6 +616,7 @@ function detailRow(f) {
     el("div", {}, el("b", {text: "Risco: "}), f.risk),
     f.status !== "PASS" ? el("div", {}, el("b", {text: "Como corrigir: "}), f.remediation) : null,
     f.status !== "PASS" && COST[f.check_id] ? el("div", {class: "cost"}, "$ Pode gerar custo: " + COST[f.check_id] + ".") : null,
+    (f.attack || []).length ? el("div", {class: "atts"}, el("b", {text: "MITRE ATT&CK: "}), ...attackLinks(f)) : null,
     el("div", {class: "small muted"}, f.check_id + (refs(f) ? " · " + refs(f) : "") + " · conta " + f.account_id));
   return el("tr", {class: "det"}, td);
 }
@@ -612,6 +650,7 @@ function renderFix() {
           el("div", {class: "small", text: "Risco: " + f.risk}),
           el("div", {class: "fix"}, el("b", {text: "O que fazer: "}), f.remediation),
           COST[f.check_id] ? el("div", {class: "cost"}, "$ Pode gerar custo: " + COST[f.check_id] + ". Confira o preço antes de ativar.") : null,
+          (f.attack || []).length ? el("div", {class: "atts"}, el("span", {class: "small muted", text: "Facilita: "}), ...attackLinks(f)) : null,
           el("div", {class: "small muted", text: f.check_id + (refs(f) ? " · " + refs(f) : "")}),
           el("details", {}, el("summary", {text: "Recursos afetados"}), ul)))));
   });

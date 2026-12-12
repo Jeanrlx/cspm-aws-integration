@@ -144,6 +144,7 @@ def render_html(results: list, summary: dict, demo: bool = False) -> str:
         f, cnt = g["f"], g["count"]
         states = " ".join(k for k, v in cnt.items() if v)
         refs = "".join(f"<span>{e(k)} {e(v)}</span>" for k, v in f.compliance.items()) or "<span>Boa prática</span>"
+        refs += "".join(f"<span>MITRE ATT&amp;CK {e(t)}</span>" for t in getattr(f, "attack", []))
         rows = "".join(
             f'<tr><td><span class="st {x.status.value}">{STATUS_LABEL[x.status.value]}</span></td>'
             f'<td>{e(x.resource_id)}</td><td class="mono">{e(x.region)}{" · " + e(x.account_id) if len(results) > 1 else ""}</td>'

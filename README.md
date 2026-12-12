@@ -18,6 +18,8 @@ Para analisar uma conta real, o computador precisa de um perfil do [AWS CLI](htt
 
 O histórico fica em `Documentos/CSPM-AWS`. O aplicativo fecha pelo botão **Sair** ou sozinho, alguns minutos depois que a aba é fechada.
 
+> Para conferir que o arquivo saiu deste repositório e não foi alterado: `gh attestation verify CSPM-AWS-windows.exe --repo Jeanrlx/cspm-aws-integration` (detalhes em [SECURITY.md](SECURITY.md)). Cada Release traz também o SBOM (`sbom.cdx.json`).
+>
 > O executável não tem assinatura digital (certificado pago). Na primeira vez, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações → Executar assim mesmo**. No macOS, clique com o botão direito → **Abrir**. Confira o arquivo com o `SHA256SUMS.txt` da Release.
 
 ## Instalar pelo código (desenvolvedores)
@@ -36,6 +38,8 @@ cspm-aws demo          # ou só o relatório da conta fictícia, sem AWS, em csp
 | **Avaliação** | Cada checagem gera um resultado por recurso: `PASS`, `FAIL`, `ERROR` (sem permissão ou API indisponível) ou `MUTED` (exceção aceita). |
 | **Priorização** | Severidade crítica, alta, média ou baixa, com risco e correção em cada checagem. |
 | **Conformidade** | Mapeamento para CIS AWS Foundations Benchmark v5.0.0 e controles do AWS Security Hub. |
+| **Ameaças** | Cada falha aponta a técnica do MITRE ATT&CK (Enterprise v20.1, IaaS) que ela facilita: 34 checagens ligadas a 12 técnicas, conferidas na base STIX oficial (`tools/verificar_attack.py`). |
+| **Regiões em uso** | Opção para avaliar só regiões com recursos, sem repetir a VPC padrão e serviços desligados em regiões vazias. |
 | **Relatório** | Terminal, HTML (score, filtros, busca), JSON e CSV. Código de saída para CI (`--fail-on`). |
 
 Cobertura atual (catálogo completo em [docs/CHECKS.md](docs/CHECKS.md)):
@@ -58,7 +62,7 @@ Cobertura atual (catálogo completo em [docs/CHECKS.md](docs/CHECKS.md)):
 | Aba | O que mostra |
 |---|---|
 | **Nova análise** | Escolha do perfil do AWS CLI e das regiões, botão de análise com barra de progresso, ou a conta de exemplo |
-| **Visão geral** | Score, falhas por severidade, conformidade por serviço, maiores riscos e variação desde a análise anterior da mesma conta |
+| **Visão geral** | Score, falhas por severidade, conformidade por serviço, maiores riscos, técnicas MITRE ATT&CK facilitadas e variação desde a análise anterior da mesma conta |
 | **Relatório** | Todos os resultados, com filtros por serviço, severidade, status, região e busca; cada linha abre detalhe, risco, correção e referências CIS/Security Hub |
 | **Melhorias** | Plano de ação: uma ação por checagem com falha, ordenada por severidade e recursos afetados, com o ganho de score de cada correção, aviso quando a correção gera custo na AWS e filtro "só sem custo" |
 | **Serviços** | Um cartão por serviço com score e falhas por severidade; o clique filtra o relatório |
@@ -78,6 +82,9 @@ cspm-aws scan --regions us-east-1,sa-east-1 --fail-on high
 # Várias contas via AssumeRole com ExternalId
 cspm-aws scan --role-arn arn:aws:iam::111111111111:role/CspmReadOnly \
               --role-arn arn:aws:iam::222222222222:role/CspmReadOnly --external-id <id>
+
+# Só regiões com recursos (a região padrão entra sempre)
+cspm-aws scan --only-used-regions
 
 # Exceções aceitas (FAIL vira MUTED, com motivo)
 cspm-aws scan --allowlist examples/allowlist.json
