@@ -105,7 +105,7 @@ class App:
                 self._progress(0, 0, "descobrindo regiões")
                 regs = s.enabled_regions() if regions == "all" else regions
                 inv = build_inventory(s, regs, progress=self._progress)
-            home = "us-east-1" if demo else s.default_region
+            home = "us-east-1" if demo else (_profile_region(profile) or s.default_region)
             scan_id = self._save([scan_inventory(inv, only_used_regions=only_used, home_region=home)], demo, profile)
             with self.lock:
                 self.job.update(state="done", scan_id=scan_id, step="concluído")
@@ -159,6 +159,15 @@ def friendly_error(e: Exception, profile: str | None) -> str:
     if kind in {"EndpointConnectionError", "ConnectTimeoutError"}:
         return "Sem conexão com a AWS. Confira a internet ou o proxy."
     return f"{kind}: {e}"
+
+
+def _profile_region(profile):
+    """Região configurada no perfil do AWS CLI (vira a região principal da análise)."""
+    import boto3
+    try:
+        return boto3.Session(profile_name=profile).region_name
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def profiles() -> list:

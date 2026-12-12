@@ -160,7 +160,7 @@ nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{hei
           </div>
           <input type="text" id="regions" class="hide" placeholder="us-east-1, sa-east-1" aria-label="Regiões separadas por vírgula">
           <label class="small chk"><input type="checkbox" id="onlyUsed" checked> Ignorar regiões sem recursos (recomendado)</label>
-          <div class="small muted">Sem isso, a VPC padrão e os serviços desligados geram as mesmas falhas em todas as regiões vazias. A região principal (us-east-1) é sempre avaliada.</div>
+          <div class="small muted">Sem isso, a VPC padrão e os serviços desligados geram as mesmas falhas em todas as regiões vazias. A região do perfil (ou us-east-1) é sempre avaliada.</div>
         </div>
         <button class="btn pri big" id="start">Iniciar análise de postura</button>
         <button class="btn big" id="demo">Usar conta de exemplo</button>
@@ -436,12 +436,18 @@ async function openScan(id) {
   const acc = data.accounts[0] || {};
   $("ctx").textContent = M(data.demo ? "Conta de exemplo (fictícia)" : "Conta " + acc.account_id +
     (data.profile ? " · perfil " + data.profile : "")) + " · " + fmtDate(acc.started_at) + " · " +
-    (acc.regions || []).length + " regiões avaliadas" +
-    ((acc.skipped_regions || []).length ? ` · ${acc.skipped_regions.length} sem recursos ignoradas` : "");
+    regionNote(acc);
   fillFilters();
   renderOverview(); renderReport(); renderFix(); renderServices();
 }
 
+function regionNote(acc) {
+  const ev = acc.regions || [], sk = acc.skipped_regions || [];
+  if (!sk.length) return ev.length + " regiões avaliadas";
+  if (ev.length === 1 && ev[0] === acc.home_region)
+    return `nenhuma região com recursos; avaliada só a principal (${ev[0]}) · ${sk.length} ignoradas`;
+  return `${ev.length} regiões com recursos avaliadas · ${sk.length} sem recursos ignoradas`;
+}
 function previousOf(id) {
   const cur = state.scans.find(s => s.id === id);
   if (!cur) return null;

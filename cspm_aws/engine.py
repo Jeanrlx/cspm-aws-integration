@@ -197,4 +197,4 @@ def scan_inventory(inv: dict, allowlist: list | None = None, check_ids=None, ser
         apply_allowlist(findings, allowlist)
     return ScanResult(account_id=inv["account_id"], regions=regions, started_at=inv.get("collected_at", started),
                       finished_at=_now(), findings=findings, collection_errors=inv.get("errors", []),
-                      skipped_regions=skipped)
+                      skipped_regions=skipped, home_region=home_region if only_used_regions else None)
