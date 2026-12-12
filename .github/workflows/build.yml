@@ -9,6 +9,60 @@ on:
     tags: ["v*"]
   pull_request:
   release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Versão a publicar (ex.: v2.0.0). Vazio = só compilar."
+        required: false
+permissions:
+  contents: read
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            asset: CSPM-AWS-windows.exe
+            flags: --windowed
+          - os: macos-latest
+            asset: CSPM-AWS-macos
+            flags: ""
+          - os: ubuntu-latest
+            asset: CSPM-AWS-linux
+            flags: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install . "pyinstaller>=6.10"
+      - name: PyInstaller
+        run: >
+          pyinstaller --onefile ${{ matrix.flags }} --name CSPM-AWS
+          --collect-data cspm_aws --collect-submodules cspm_aws
+          --clean --noconfirm packaging/launcher.py
+      - name: Autoteste (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\CSPM-AWS.exe -ArgumentList '--check' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "autoteste falhou: $($p.ExitCode)" }
+          Move-Item dist\CSPM-AWS.exe dist\${{ matrix.asset }}
+      - name: Autoteste (macOS/Linux)
+        if: runner.os != 'Windows'
+        run: |
+          ./dist/CSPM-AWS --check
+          mv dist/CSPM-AWS dist/${{ matrix.asset }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: dist/${{ matrix.asset }}
+          retention-days: 14
+
+  release:
     if: >
       startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release' ||
       (github.event_name == 'workflow_dispatch' && inputs.version != '')
