@@ -12,11 +12,14 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 import os
 import re
 import secrets
+import sys
 import threading
 import webbrowser
+import time
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,6 +43,8 @@ class App:
         self.token = secrets.token_urlsafe(32)
         self.lock = threading.Lock()
         self.job = {"state": "idle", "done": 0, "total": 0, "step": "", "error": None, "scan_id": None}
+        self.last_seen = None          # última chamada da página (para encerrar sozinho)
+        self.stop = threading.Event()  # pedido de saída (botão "Sair")
 
     # ── armazenamento ──
     def _path(self, scan_id: str) -> Path:
@@ -166,6 +171,7 @@ def make_handler(app: App):
             if api and not secrets.compare_digest(self.headers.get("X-CSPM-Token", ""), app.token):
                 self._send(HTTPStatus.FORBIDDEN, b'{"error":"token"}')
                 return False
+            app.last_seen = time.monotonic()
             return True
 
         def do_GET(self):  # noqa: N802
@@ -224,6 +230,9 @@ def make_handler(app: App):
                             raise ValueError("regiões inválidas")
                     app.start_scan(profile, regions, demo)
                     return self._json({"ok": True}, 202)
+                if self.path == "/api/shutdown":
+                    app.stop.set()
+                    return self._json({"ok": True})
                 self._json({"error": "not found"}, 404)
             except RuntimeError as e:
                 self._json({"error": str(e)}, 409)
@@ -246,12 +255,21 @@ def make_handler(app: App):
 
 
 class _Server(ThreadingHTTPServer):
+    daemon_threads = True
     # No Windows, SO_REUSEADDR deixa dois painéis escutarem na mesma porta: desliga lá.
     # Em Linux/macOS ele só evita "porta ocupada" logo após reiniciar (TIME_WAIT).
     allow_reuse_address = os.name != "nt"
 
 
-def serve(data_dir="cspm-output", port=8765, open_browser=True):
+def _say(msg: str):
+    """Mostra no terminal quando existe um; no executável sem console vai só para o log."""
+    logging.getLogger("cspm_aws.ui").info(msg)
+    if sys.stdout is not None:
+        print(msg, flush=True)
+
+
+def serve(data_dir="cspm-output", port=8765, open_browser=True, idle_exit=None):
+    """Sobe o painel. idle_exit (segundos): encerra quando a página fica fechada esse tempo."""
     httpd = app = None
     for p in range(port, port + 10):
         app = App(Path(data_dir), p)
@@ -259,14 +277,28 @@ def serve(data_dir="cspm-output", port=8765, open_browser=True):
             httpd = _Server(("127.0.0.1", p), make_handler(app))
             break
         except OSError:
-            print(f"porta {p} ocupada (o painel já está aberto?), tentando a próxima")
+            _say(f"porta {p} ocupada (o painel já está aberto?), tentando a próxima")
     if httpd is None:
-        print(f"nenhuma porta livre entre {port} e {port + 9}")
+        _say(f"nenhuma porta livre entre {port} e {port + 9}")
         return 2
     url = f"http://127.0.0.1:{app.port}/"
-    print(f"cspm-aws {__version__} · interface em {url}  (Ctrl+C para sair)")
+    _say(f"cspm-aws {__version__} · interface em {url}  (Ctrl+C para sair)")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+
+    def watchdog():
+        started = time.monotonic()
+        while not app.stop.wait(2):
+            if idle_exit is None:
+                continue
+            busy = app.job["state"] == "running"
+            last = app.last_seen or started
+            if not busy and time.monotonic() - last > idle_exit:
+                _say("página fechada há um tempo; encerrando")
+                break
+        httpd.shutdown()
+
+    threading.Thread(target=watchdog, daemon=True).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

@@ -8,6 +8,20 @@ Projeto acadêmico de Jean Rodrigues (Defesa Cibernética, FIAP), reescrito do z
 ![AWS](https://img.shields.io/badge/AWS-boto3-FF9900?logo=amazonaws&logoColor=white)
 ![Checagens](https://img.shields.io/badge/checagens-43-555)
 
+## Baixar e usar (sem instalar Python)
+
+1. Baixe o arquivo do seu sistema na página [Releases](https://github.com/Jeanrlx/cspm-aws-integration/releases/latest): `CSPM-AWS-windows.exe`, `CSPM-AWS-macos` ou `CSPM-AWS-linux`.
+2. Abra com dois cliques. O painel abre no navegador; não há janela de terminal no Windows.
+3. Clique em **Usar conta de exemplo** para ver sem AWS, ou em **Iniciar análise de postura** para analisar sua conta.
+
+Para analisar uma conta real, o computador precisa de um perfil do [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) com permissão só de leitura: crie um usuário IAM com a política de [`config/iam_policy_cspm_readonly.json`](config/iam_policy_cspm_readonly.json) (ou a gerenciada `SecurityAudit`) e rode `aws configure --profile cspm`. O aplicativo nunca pede chaves.
+
+O histórico fica em `Documentos/CSPM-AWS`. O aplicativo fecha pelo botão **Sair** ou sozinho, alguns minutos depois que a aba é fechada.
+
+> O executável não tem assinatura digital (certificado pago). Na primeira vez, o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações → Executar assim mesmo**. No macOS, clique com o botão direito → **Abrir**. Confira o arquivo com o `SHA256SUMS.txt` da Release.
+
+## Instalar pelo código (desenvolvedores)
+
 ```bash
 pip install .
 cspm-aws ui            # abre a interface no navegador

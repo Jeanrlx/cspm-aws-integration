@@ -125,6 +125,7 @@ nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{hei
   <div class="foot">
     <button class="btn" id="theme">Tema claro</button>
     <button class="btn" id="mask">Ocultar ID da conta</button>
+    <button class="btn" id="quit">Sair do aplicativo</button>
     <span>Somente leitura. Roda local em 127.0.0.1.</span>
   </div>
 </aside>
@@ -344,7 +345,7 @@ async function loadProfiles() {
     if (profiles.includes("default")) sel.value = "default";
     else if (profiles.length) sel.value = profiles[0];
     $("profHint").textContent = profiles.length ? profiles.length + " perfil(is) encontrado(s) no AWS CLI."
-      : "Nenhum perfil encontrado. Configure um com aws configure --profile nome.";
+      : "Nenhum perfil do AWS CLI encontrado. Instale o AWS CLI e rode aws configure --profile cspm com um usuário só de leitura, ou use a conta de exemplo.";
   } catch (e) { $("profHint").textContent = "Não foi possível ler os perfis: " + e.message; }
 }
 document.querySelectorAll("input[name=reg]").forEach(r =>
@@ -663,6 +664,15 @@ function renderHistory() {
       el("td", {}, open, " ", ...exp.flatMap(b => [b, " "]), del)));
   }
 }
+
+/* ───────── sair e sinal de vida ───────── */
+$("quit").addEventListener("click", async () => {
+  try { await api("/api/shutdown", {method: "POST", body: "{}"}); } catch (e) { /* já encerrado */ }
+  document.body.replaceChildren(el("div", {class: "card empty"},
+    el("h2", {text: "CSPM AWS encerrado"}), el("p", {class: "muted", text: "Pode fechar esta aba."})));
+});
+// avisa o servidor que a página continua aberta (o aplicativo encerra sozinho quando ela fecha)
+setInterval(() => { api("/api/status").catch(() => {}); }, 20000);
 
 /* ───────── início ───────── */
 (async function init() {
