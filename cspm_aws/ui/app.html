@@ -395,8 +395,7 @@ async function poll() {
     go("overview");
   } else if (st.state === "error") {
     setBusy(false);
-    showScanErr("A análise falhou. " + st.error +
-      (/credential|token|expired|profile/i.test(st.error) ? " Confira o perfil do AWS CLI e as credenciais." : ""));
+    showScanErr("A análise falhou. " + st.error);
   }
 }
 $("start").addEventListener("click", () => startScan(false));
