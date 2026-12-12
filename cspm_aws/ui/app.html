@@ -342,7 +342,10 @@ async function loadProfiles() {
   try {
     const {profiles} = await api("/api/profiles");
     for (const p of profiles) sel.append(el("option", {value: p, text: p}));
-    if (profiles.includes("default")) sel.value = "default";
+    let last = null;
+    try { last = localStorage.getItem("cspm-profile"); } catch (e) { /* */ }
+    if (last && profiles.includes(last)) sel.value = last;
+    else if (profiles.includes("default")) sel.value = "default";
     else if (profiles.length) sel.value = profiles[0];
     $("profHint").textContent = profiles.length ? profiles.length + " perfil(is) encontrado(s) no AWS CLI."
       : "Nenhum perfil do AWS CLI encontrado. Instale o AWS CLI e rode aws configure --profile cspm com um usuário só de leitura, ou use a conta de exemplo.";
@@ -356,6 +359,7 @@ async function startScan(demo) {
   const body = {demo};
   if (!demo) {
     body.profile = $("profile").value || null;
+    try { localStorage.setItem("cspm-profile", $("profile").value); } catch (e) { /* */ }
     const mode = document.querySelector("input[name=reg]:checked").value;
     if (mode === "list") {
       const regs = $("regions").value.split(/[\s,;]+/).map(s => s.trim()).filter(Boolean);
