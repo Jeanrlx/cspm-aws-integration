@@ -96,13 +96,41 @@ def _finding(check, inv, region, status, resource, detail) -> Finding:
                    risk=m.risk, remediation=m.remediation, compliance=dict(m.compliance))
 
 
-def run_checks(inv: dict, check_ids: set | None = None, services: set | None = None) -> list:
+def regions_in_use(inv: dict) -> list:
+    """Regiões com algum recurso criado na conta (fora o que a AWS cria por padrão em toda região).
+
+    Conta como uso: instância EC2, VPC não padrão, security group não padrão, banco RDS,
+    chave KMS do cliente, bucket S3 na região, trail do CloudTrail, detector do GuardDuty
+    ou recorder do Config.
+    """
+    used = set()
+    for b in (inv.get("global", {}).get("s3") or {}).get("buckets", []) or []:
+        if b.get("region"):
+            used.add(b["region"])
+    for region, data in inv.get("regional", {}).items():
+        ec2 = data.get("ec2") or {}
+        if (ec2.get("instances")
+                or any(not v.get("default") for v in ec2.get("vpcs") or [])
+                or any(sg.get("name") != "default" for sg in ec2.get("security_groups") or [])
+                or (data.get("rds") or {}).get("instances")
+                or (data.get("kms") or {}).get("customer_keys")
+                or (data.get("guardduty") or {}).get("detectors")
+                or (data.get("config") or {}).get("recorders")):
+            used.add(region)
+        for t in (data.get("cloudtrail") or {}).get("trails", []) or []:
+            if t.get("home_region"):
+                used.add(t["home_region"])
+    return [r for r in inv.get("regions", []) if r in used]
+
+
+def run_checks(inv: dict, check_ids: set | None = None, services: set | None = None,
+               regions: list | None = None) -> list:
     checks = [c for c in load_all().values()
               if (check_ids is None or c.meta.id in check_ids)
               and (services is None or set(c.meta.requires) & services)]
     findings = []
     for chk in checks:
-        targets = ["global"] if chk.meta.scope == "global" else inv["regions"]
+        targets = ["global"] if chk.meta.scope == "global" else (regions if regions is not None else inv["regions"])
         for region in targets:
             miss = _missing(inv, chk, region)
             if miss:
@@ -142,10 +170,23 @@ def load_allowlist(path: str) -> list:
     return rules
 
 
-def scan_inventory(inv: dict, allowlist: list | None = None, check_ids=None, services=None) -> ScanResult:
+def scan_inventory(inv: dict, allowlist: list | None = None, check_ids=None, services=None,
+                   only_used_regions: bool = False, home_region: str = "us-east-1") -> ScanResult:
+    """Avalia o inventário. only_used_regions: checagens regionais só onde há recursos
+    (a região principal entra sempre, para a conta vazia ainda ter avaliação regional)."""
     started = _now()
-    findings = run_checks(inv, check_ids, services)
+    regions, skipped = inv["regions"], []
+    if only_used_regions:
+        used = set(regions_in_use(inv))
+        if home_region in inv["regions"]:
+            used.add(home_region)
+        if not used and inv["regions"]:
+            used.add(inv["regions"][0])
+        regions = [r for r in inv["regions"] if r in used]
+        skipped = [r for r in inv["regions"] if r not in used]
+    findings = run_checks(inv, check_ids, services, regions)
     if allowlist:
         apply_allowlist(findings, allowlist)
-    return ScanResult(account_id=inv["account_id"], regions=inv["regions"], started_at=inv.get("collected_at", started),
-                      finished_at=_now(), findings=findings, collection_errors=inv.get("errors", []))
+    return ScanResult(account_id=inv["account_id"], regions=regions, started_at=inv.get("collected_at", started),
+                      finished_at=_now(), findings=findings, collection_errors=inv.get("errors", []),
+                      skipped_regions=skipped)

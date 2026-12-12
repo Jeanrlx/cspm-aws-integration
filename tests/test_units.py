@@ -91,3 +91,38 @@ def test_guardduty_sem_assinatura_vira_desativado():
 
 def test_verbose_depois_do_subcomando(tmp_path):
     assert main(["demo", "-v", "-o", str(tmp_path), "-f", "json"]) == 0
+
+
+def test_regioes_em_uso_ignora_regioes_vazias():
+    from cspm_aws.models import ScanResult
+    import copy
+    from cspm_aws.engine import regions_in_use, scan_inventory
+    from importlib import resources
+    inv = json.loads(resources.files("cspm_aws.data").joinpath("demo_inventory.json").read_text(encoding="utf-8"))
+    # região vazia: só o que a AWS cria por padrão (VPC e SG default)
+    empty = copy.deepcopy(inv["regional"]["sa-east-1"])
+    empty["ec2"].update(instances=[], vpcs=[{"id": "vpc-x", "default": True}],
+                        security_groups=[{"id": "sg-x", "name": "default", "vpc_id": "vpc-x", "ingress": [], "egress": []}])
+    empty["rds"] = {"instances": []}
+    empty["kms"] = {"customer_keys": []}
+    empty["guardduty"] = {"detectors": []}
+    empty["config"] = {"recorders": []}
+    empty["cloudtrail"] = {"trails": []}
+    inv["regional"]["eu-west-3"] = empty
+    inv["regions"] = inv["regions"] + ["eu-west-3"]
+    assert "eu-west-3" not in regions_in_use(inv)
+    full = scan_inventory(inv)
+    lean = scan_inventory(inv, only_used_regions=True)
+    assert lean.skipped_regions == ["eu-west-3"]
+    assert any(f.region == "eu-west-3" for f in full.findings)
+    assert not any(f.region == "eu-west-3" for f in lean.findings)
+    assert ScanResult.from_dict(lean.to_dict()).skipped_regions == ["eu-west-3"]
+
+
+def test_conta_vazia_mantem_regiao_principal():
+    from cspm_aws.engine import scan_inventory
+    inv = {"schema": 1, "account_id": "123456789012", "collected_at": "2026-01-01T00:00:00+00:00",
+           "regions": ["ap-south-1", "us-east-1"], "global": {}, "regional": {"ap-south-1": {}, "us-east-1": {}},
+           "errors": []}
+    r = scan_inventory(inv, only_used_regions=True)
+    assert r.regions == ["us-east-1"] and r.skipped_regions == ["ap-south-1"]

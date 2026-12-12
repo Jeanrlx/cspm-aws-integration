@@ -62,7 +62,8 @@ class App:
             acc = d["accounts"][0] if d.get("accounts") else {}
             out.append({"id": p.stem, "demo": d.get("demo", False), "profile": d.get("profile"),
                         "account_id": acc.get("account_id"), "started_at": acc.get("started_at"),
-                        "regions": len(acc.get("regions", [])), "summary": d["summary"]})
+                        "regions": len(acc.get("regions", [])), "skipped": len(acc.get("skipped_regions", [])),
+                        "summary": d["summary"]})
         return out
 
     def load(self, scan_id: str) -> dict:
@@ -80,19 +81,19 @@ class App:
         return scan_id
 
     # ── análise em segundo plano ──
-    def start_scan(self, profile: str | None, regions, demo: bool):
+    def start_scan(self, profile: str | None, regions, demo: bool, only_used: bool = False):
         with self.lock:
             if self.job["state"] == "running":
                 raise RuntimeError("já existe uma análise em andamento")
             self.job = {"state": "running", "done": 0, "total": 0, "step": "iniciando", "error": None,
                         "scan_id": None}
-        threading.Thread(target=self._run, args=(profile, regions, demo), daemon=True).start()
+        threading.Thread(target=self._run, args=(profile, regions, demo, only_used), daemon=True).start()
 
     def _progress(self, done, total, step):
         with self.lock:
             self.job.update(done=done, total=total, step=step)
 
-    def _run(self, profile, regions, demo):
+    def _run(self, profile, regions, demo, only_used=False):
         try:
             if demo:
                 inv = json.loads(resources.files("cspm_aws.data").joinpath("demo_inventory.json")
@@ -104,7 +105,8 @@ class App:
                 self._progress(0, 0, "descobrindo regiões")
                 regs = s.enabled_regions() if regions == "all" else regions
                 inv = build_inventory(s, regs, progress=self._progress)
-            scan_id = self._save([scan_inventory(inv)], demo, profile)
+            home = "us-east-1" if demo else s.default_region
+            scan_id = self._save([scan_inventory(inv, only_used_regions=only_used, home_region=home)], demo, profile)
             with self.lock:
                 self.job.update(state="done", scan_id=scan_id, step="concluído")
         except Exception as e:  # noqa: BLE001 - erro vai para a tela
@@ -256,7 +258,7 @@ def make_handler(app: App):
                         if not isinstance(regions, list) or not regions or \
                                 not all(isinstance(r, str) and REGION_RE.match(r) for r in regions):
                             raise ValueError("regiões inválidas")
-                    app.start_scan(profile, regions, demo)
+                    app.start_scan(profile, regions, demo, only_used=bool(b.get("only_used", False)))
                     return self._json({"ok": True}, 202)
                 if self.path == "/api/shutdown":
                     app.stop.set()

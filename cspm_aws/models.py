@@ -74,6 +74,7 @@ class ScanResult:
     finished_at: str
     findings: list
     collection_errors: list
+    skipped_regions: list = field(default_factory=list)   # regiões sem recursos, não avaliadas
 
     def summary(self) -> dict:
         by_status = {s.value: 0 for s in Status}
@@ -99,7 +100,8 @@ class ScanResult:
     def from_dict(cls, d: dict) -> "ScanResult":
         return cls(account_id=d["account_id"], regions=d["regions"], started_at=d["started_at"],
                    finished_at=d["finished_at"], findings=[Finding.from_dict(f) for f in d["findings"]],
-                   collection_errors=d.get("collection_errors", []))
+                   collection_errors=d.get("collection_errors", []),
+                   skipped_regions=d.get("skipped_regions", []))
 
     def to_dict(self) -> dict:
         return {
@@ -109,5 +111,6 @@ class ScanResult:
             "finished_at": self.finished_at,
             "summary": self.summary(),
             "collection_errors": self.collection_errors,
+            "skipped_regions": self.skipped_regions,
             "findings": [f.to_dict() for f in self.findings],
         }
