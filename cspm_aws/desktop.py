@@ -45,7 +45,7 @@ def main(argv=None) -> int:
     if "--check" in argv:
         return self_check()
     d = data_dir()
-    logging.basicConfig(filename=d / "cspm-aws.log", level=logging.INFO,
+    logging.basicConfig(filename=d / "cspm-aws.log", encoding="utf-8", level=logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s %(message)s")
     from .ui.server import serve
     try:
