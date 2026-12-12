@@ -69,12 +69,31 @@ jobs:
     needs: app
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write       # publicar a Release
+      id-token: write       # atestado de origem (Sigstore)
+      attestations: write
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: SBOM (CycloneDX) das dependências que vão no aplicativo
+        run: |
+          python -m venv /tmp/app && /tmp/app/bin/pip install -q .
+          python -m venv /tmp/sbom && /tmp/sbom/bin/pip install -q cyclonedx-bom
+          mkdir -p dist
+          /tmp/sbom/bin/cyclonedx-py environment --output-format JSON \
+            --output-file dist/sbom.cdx.json /tmp/app/bin/python
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Atestado de origem do build
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/CSPM-AWS-*
+            dist/sbom.cdx.json
       - name: Publicar Release
         env:
           GH_TOKEN: ${{ github.token }}

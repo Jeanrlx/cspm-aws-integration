@@ -73,7 +73,8 @@ def cmd_scan(args):
             inventories.append(inv)
 
     for inv in inventories:
-        results.append(scan_inventory(inv, allow, check_ids, services))
+        results.append(scan_inventory(inv, allow, check_ids, services,
+                                      only_used_regions=args.only_used_regions, home_region=args.default_region))
     _write_outputs(results, args)
     return _exit_code(results, args.fail_on)
 
@@ -127,6 +128,8 @@ def build_parser():
     s.add_argument("--profile", help="perfil do AWS CLI")
     s.add_argument("--regions", default="all", help="'all' (padrão) ou lista: us-east-1,sa-east-1")
     s.add_argument("--default-region", default="us-east-1", help="região usada para chamadas globais")
+    s.add_argument("--only-used-regions", action="store_true",
+                   help="checagens regionais só onde há recursos (a região padrão entra sempre)")
     s.add_argument("--role-arn", action="append", help="role a assumir em outra conta (pode repetir)")
     s.add_argument("--external-id", help="ExternalId exigido pela role")
     s.add_argument("--services", help="limitar a serviços: iam,s3,ec2,cloudtrail,rds,kms,config,accessanalyzer,guardduty")

@@ -24,3 +24,9 @@ dist/
 build/
 dist/
 *.spec
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl

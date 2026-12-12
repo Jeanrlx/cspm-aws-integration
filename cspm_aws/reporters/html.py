@@ -120,6 +120,7 @@ def render_html(results: list, summary: dict, demo: bool = False) -> str:
     groups = _groups(results)
     accounts = ", ".join(r.account_id for r in results)
     regions = sorted({x for r in results for x in r.regions})
+    skipped = sorted({x for r in results for x in getattr(r, "skipped_regions", [])})
     when = min((r.started_at for r in results), default="")[:16].replace("T", " ")
 
     kpis = "".join(f'<button class="kpi {k}" data-sev="{k}" aria-pressed="false"><b>{summary["fail_by_severity"][k]}</b>'
@@ -143,6 +144,7 @@ def render_html(results: list, summary: dict, demo: bool = False) -> str:
         f, cnt = g["f"], g["count"]
         states = " ".join(k for k, v in cnt.items() if v)
         refs = "".join(f"<span>{e(k)} {e(v)}</span>" for k, v in f.compliance.items()) or "<span>Boa prática</span>"
+        refs += "".join(f"<span>MITRE ATT&amp;CK {e(t)}</span>" for t in getattr(f, "attack", []))
         rows = "".join(
             f'<tr><td><span class="st {x.status.value}">{STATUS_LABEL[x.status.value]}</span></td>'
             f'<td>{e(x.resource_id)}</td><td class="mono">{e(x.region)}{" · " + e(x.account_id) if len(results) > 1 else ""}</td>'
@@ -182,7 +184,7 @@ def render_html(results: list, summary: dict, demo: bool = False) -> str:
 <meta name="claude:search" content="Relatório de CSPM (postura de segurança em nuvem) de uma conta AWS. Mostra score de conformidade, falhas por severidade e por serviço, e checagens com recursos afetados, risco, correção e referência ao CIS AWS Foundations Benchmark e ao AWS Security Hub. Filtros por status, severidade, serviço e busca.">
 <style>{CSS}</style></head><body><main>
 <header><div><h1>Postura de segurança AWS</h1>
-<div class="sub">{bs["FAIL"]} falhas e {bs["PASS"]} aprovações em {len(groups)} checagens · conta {e(accounts)} · {len(regions)} região(ões)</div>
+<div class="sub">{bs["FAIL"]} falhas e {bs["PASS"]} aprovações em {len(groups)} checagens · conta {e(accounts)} · {len(regions)} região(ões){f" · {len(skipped)} sem recursos ignoradas" if skipped else ""}</div>
 <span class="tag">Projeto acadêmico · FIAP</span>{demo_tag}<div class="mono" style="margin-top:8px">coleta {e(when)} UTC · cspm-aws {e(__version__)}</div></div>
 {_ring(summary["score"])}</header>
 <h2>Falhas por severidade</h2><div class="kpis">{kpis}</div>

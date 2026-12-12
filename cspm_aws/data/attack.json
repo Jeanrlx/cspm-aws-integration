@@ -1,0 +1,200 @@
+{
+ "source": "MITRE ATT&CK Enterprise v20.1 (attack-stix-data), plataforma IaaS",
+ "techniques": {
+  "T1685.002": {
+   "name": "Disable or Modify Cloud Log",
+   "url": "https://attack.mitre.org/techniques/T1685/002",
+   "tactics": [
+    "Defense Impairment"
+   ]
+  },
+  "T1685": {
+   "name": "Disable or Modify Tools",
+   "url": "https://attack.mitre.org/techniques/T1685",
+   "tactics": [
+    "Defense Impairment"
+   ]
+  },
+  "T1110": {
+   "name": "Brute Force",
+   "url": "https://attack.mitre.org/techniques/T1110",
+   "tactics": [
+    "Credential Access"
+   ]
+  },
+  "T1552.005": {
+   "name": "Cloud Instance Metadata API",
+   "url": "https://attack.mitre.org/techniques/T1552/005",
+   "tactics": [
+    "Credential Access"
+   ]
+  },
+  "T1537": {
+   "name": "Transfer Data to Cloud Account",
+   "url": "https://attack.mitre.org/techniques/T1537",
+   "tactics": [
+    "Exfiltration"
+   ]
+  },
+  "T1078.004": {
+   "name": "Cloud Accounts",
+   "url": "https://attack.mitre.org/techniques/T1078/004",
+   "tactics": [
+    "Stealth",
+    "Persistence",
+    "Privilege Escalation",
+    "Initial Access"
+   ]
+  },
+  "T1098.003": {
+   "name": "Additional Cloud Roles",
+   "url": "https://attack.mitre.org/techniques/T1098/003",
+   "tactics": [
+    "Persistence",
+    "Privilege Escalation"
+   ]
+  },
+  "T1199": {
+   "name": "Trusted Relationship",
+   "url": "https://attack.mitre.org/techniques/T1199",
+   "tactics": [
+    "Initial Access"
+   ]
+  },
+  "T1059.009": {
+   "name": "Cloud API",
+   "url": "https://attack.mitre.org/techniques/T1059/009",
+   "tactics": [
+    "Execution"
+   ]
+  },
+  "T1530": {
+   "name": "Data from Cloud Storage",
+   "url": "https://attack.mitre.org/techniques/T1530",
+   "tactics": [
+    "Collection"
+   ]
+  },
+  "T1485": {
+   "name": "Data Destruction",
+   "url": "https://attack.mitre.org/techniques/T1485",
+   "tactics": [
+    "Impact"
+   ]
+  },
+  "T1486": {
+   "name": "Data Encrypted for Impact",
+   "url": "https://attack.mitre.org/techniques/T1486",
+   "tactics": [
+    "Impact"
+   ]
+  }
+ },
+ "checks": {
+  "cloudtrail_bucket_access_logging": [
+   "T1685.002"
+  ],
+  "cloudtrail_log_validation": [
+   "T1685.002"
+  ],
+  "cloudtrail_logging_active": [
+   "T1685.002"
+  ],
+  "cloudtrail_multi_region_enabled": [
+   "T1685.002"
+  ],
+  "config_recorder_enabled": [
+   "T1685"
+  ],
+  "ec2_ebs_default_encryption": [
+   "T1537"
+  ],
+  "ec2_imdsv2_required": [
+   "T1552.005"
+  ],
+  "ec2_nacl_no_admin_ports": [
+   "T1110"
+  ],
+  "ec2_sg_no_admin_ports_ipv4": [
+   "T1110"
+  ],
+  "ec2_sg_no_admin_ports_ipv6": [
+   "T1110"
+  ],
+  "ec2_vpc_flow_logs": [
+   "T1685.002"
+  ],
+  "guardduty_enabled": [
+   "T1685"
+  ],
+  "iam_access_key_rotated": [
+   "T1078.004"
+  ],
+  "iam_customer_policy_no_full_admin": [
+   "T1098.003"
+  ],
+  "iam_inline_policy_no_full_admin": [
+   "T1098.003"
+  ],
+  "iam_no_cloudshell_full_access": [
+   "T1059.009"
+  ],
+  "iam_password_policy_length": [
+   "T1110"
+  ],
+  "iam_password_policy_reuse": [
+   "T1110"
+  ],
+  "iam_role_cross_account_external_id": [
+   "T1199"
+  ],
+  "iam_role_trust_not_public": [
+   "T1199"
+  ],
+  "iam_root_mfa_enabled": [
+   "T1110",
+   "T1078.004"
+  ],
+  "iam_root_no_access_keys": [
+   "T1078.004"
+  ],
+  "iam_unused_credentials": [
+   "T1078.004"
+  ],
+  "iam_user_console_mfa": [
+   "T1110",
+   "T1078.004"
+  ],
+  "iam_user_no_administrator_access": [
+   "T1098.003"
+  ],
+  "rds_backup_enabled": [
+   "T1485"
+  ],
+  "rds_encrypted": [
+   "T1537"
+  ],
+  "rds_not_public": [
+   "T1110"
+  ],
+  "s3_account_public_access_block": [
+   "T1530"
+  ],
+  "s3_bucket_access_logging": [
+   "T1685.002"
+  ],
+  "s3_bucket_no_public_acl": [
+   "T1530"
+  ],
+  "s3_bucket_policy_not_public": [
+   "T1530"
+  ],
+  "s3_bucket_public_access_block": [
+   "T1530"
+  ],
+  "s3_bucket_versioning": [
+   "T1485",
+   "T1486"
+  ]
+ }
+}
