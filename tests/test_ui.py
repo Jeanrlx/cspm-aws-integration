@@ -117,3 +117,14 @@ def test_encerra_sozinho_quando_a_pagina_fecha(tmp_path):
     t.start()
     t.join(timeout=15)
     assert not t.is_alive() and out["rc"] == 0
+
+
+def test_mensagens_de_credencial_amigaveis():
+    from botocore.exceptions import ClientError, NoCredentialsError
+    from cspm_aws.ui.server import friendly_error
+    auth = ClientError({"Error": {"Code": "AuthFailure", "Message": "x"}}, "DescribeRegions")
+    assert "recusou as credenciais do perfil default" in friendly_error(auth, "default")
+    denied = ClientError({"Error": {"Code": "AccessDenied", "Message": "x"}}, "GetAccountSummary")
+    assert "não tem permissão" in friendly_error(denied, "lab")
+    assert "Nenhuma credencial" in friendly_error(NoCredentialsError(), None)
+    assert friendly_error(ValueError("boom"), None) == "ValueError: boom"

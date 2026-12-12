@@ -109,7 +109,7 @@ class App:
                 self.job.update(state="done", scan_id=scan_id, step="concluído")
         except Exception as e:  # noqa: BLE001 - erro vai para a tela
             with self.lock:
-                self.job.update(state="error", error=f"{type(e).__name__}: {e}")
+                self.job.update(state="error", error=friendly_error(e, profile))
 
     def export(self, scan_id: str, fmt: str) -> tuple:
         data = self.load(scan_id)
@@ -129,6 +129,34 @@ class App:
             return tmp.read_bytes(), ctype
         finally:
             tmp.unlink(missing_ok=True)
+
+
+AUTH_CODES = {"AuthFailure", "InvalidClientTokenId", "SignatureDoesNotMatch", "UnrecognizedClientException",
+              "ExpiredToken", "ExpiredTokenException", "RequestExpired", "AccessDenied", "AccessDeniedException",
+              "UnauthorizedOperation"}
+
+
+def friendly_error(e: Exception, profile: str | None) -> str:
+    """Traduz os erros mais comuns de credencial para algo acionável; o resto vai como veio."""
+    name = f"perfil {profile}" if profile else "credencial padrão"
+    code = getattr(e, "response", {}).get("Error", {}).get("Code", "") if hasattr(e, "response") else ""
+    kind = type(e).__name__
+    if code in {"AccessDenied", "AccessDeniedException", "UnauthorizedOperation"}:
+        return (f"O {name} não tem permissão para esta leitura ({code}). "
+                "Anexe ao usuário a política de config/iam_policy_cspm_readonly.json ou a SecurityAudit.")
+    if code in AUTH_CODES:
+        return (f"A AWS recusou as credenciais do {name} ({code}): as chaves estão inválidas, foram "
+                "desativadas ou a conta foi encerrada. Escolha outro perfil ou reconfigure com "
+                f"aws configure --profile {profile or 'nome'}.")
+    if kind in {"NoCredentialsError", "PartialCredentialsError"}:
+        return f"Nenhuma credencial encontrada para o {name}. Configure com aws configure --profile nome."
+    if kind == "ProfileNotFound":
+        return f"O {name} não existe no AWS CLI."
+    if kind in {"SSOTokenLoadError", "UnauthorizedSSOTokenError", "TokenRetrievalError"}:
+        return f"A sessão SSO do {name} expirou. Rode aws sso login --profile {profile or 'nome'}."
+    if kind in {"EndpointConnectionError", "ConnectTimeoutError"}:
+        return "Sem conexão com a AWS. Confira a internet ou o proxy."
+    return f"{kind}: {e}"
 
 
 def profiles() -> list:
