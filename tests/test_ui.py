@@ -96,3 +96,24 @@ def test_segunda_instancia_nao_divide_a_porta(ui):
     app, _ = ui
     with pytest.raises(OSError):
         _Server(("127.0.0.1", app.port), make_handler(app))
+
+
+def test_botao_sair_encerra(ui):
+    app, base = ui
+    assert call(base + "/api/shutdown", "POST", app.token, {})[0] == 200
+    assert app.stop.is_set()
+
+
+def test_autoteste_do_executavel():
+    from cspm_aws.desktop import self_check
+    assert self_check() == 0
+
+
+def test_encerra_sozinho_quando_a_pagina_fecha(tmp_path):
+    from cspm_aws.ui.server import serve
+    out = {}
+    t = threading.Thread(target=lambda: out.setdefault("rc", serve(tmp_path, port=18765, open_browser=False,
+                                                                    idle_exit=1)), daemon=True)
+    t.start()
+    t.join(timeout=15)
+    assert not t.is_alive() and out["rc"] == 0
