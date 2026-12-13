@@ -25,10 +25,10 @@ jobs:
         include:
           - os: windows-latest
             asset: CSPM-AWS-windows.exe
-            flags: --windowed
+            flags: --windowed --icon packaging/icon.ico
           - os: macos-latest
             asset: CSPM-AWS-macos
-            flags: ""
+            flags: --icon packaging/icon.icns
           - os: ubuntu-latest
             asset: CSPM-AWS-linux
             flags: ""
