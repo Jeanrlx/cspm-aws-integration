@@ -12,5 +12,5 @@
   {"check_id": "iam_user_no_direct_policies", "status": "FAIL", "contains": "user/cspm-lab-inerte"},
   {"check_id": "iam_user_no_administrator_access", "status": "FAIL", "contains": "user/cspm-lab-inerte"},
   {"check_id": "iam_customer_policy_no_full_admin", "status": "FAIL", "contains": "cspm-lab-tudo"},
-  {"check_id": "iam_role_cross_account_external_id", "status": "FAIL", "contains": "role/cspm-lab-terceiro"}
+  {"check_id": "iam_role_cross_account_external_id", "status": "FAIL", "contains": "role/cspm-lab-terceiro", "optional": true, "nota": "a role só é criada com -var conta_externa=<ID de outra conta que exista>"}
 ]

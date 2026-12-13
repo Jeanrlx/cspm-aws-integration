@@ -25,6 +25,16 @@ variable "region" {
   default = "us-east-1"
 }
 
+variable "conta_externa" {
+  description = "ID de OUTRA conta AWS que exista (ex.: uma segunda conta sua). A IAM recusa contas inexistentes. Vazio = a role cspm-lab-terceiro não é criada."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.conta_externa == "" || can(regex("^[0-9]{12}$", var.conta_externa))
+    error_message = "Use o ID de 12 dígitos de uma conta AWS que exista, ou deixe vazio."
+  }
+}
+
 provider "aws" {
   profile = var.profile
   region  = var.region
@@ -154,14 +164,17 @@ resource "aws_iam_user_policy_attachment" "tudo" {
   policy_arn = aws_iam_policy.tudo.arn
 }
 
-# ── IAM: role que confia numa conta fictícia sem ExternalId (sem nenhuma permissão) ──
+# ── IAM: role que confia em OUTRA conta sem ExternalId (sem nenhuma permissão) ──
+# Só é criada com -var conta_externa=<ID>: a IAM valida o principal e recusa contas que
+# não existem (MalformedPolicyDocument: Invalid principal), então não dá para usar um ID fictício.
 resource "aws_iam_role" "terceiro" {
-  name = "cspm-lab-terceiro"
+  count = var.conta_externa == "" ? 0 : 1
+  name  = "cspm-lab-terceiro"
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
-      Principal = { AWS = "arn:aws:iam::111111111111:root" }
+      Principal = { AWS = "arn:aws:iam::${var.conta_externa}:root" }
       Action    = "sts:AssumeRole"
     }]
   })
