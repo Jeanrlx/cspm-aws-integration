@@ -2,6 +2,8 @@
 
 **Cloud Security Posture Management para AWS.** Lê a configuração de uma ou mais contas com permissão só de leitura, avalia 43 checagens de segurança e gera relatório em HTML, JSON e CSV com score de conformidade.
 
+Primeira vez aqui? Comece por [**Como o programa funciona**](docs/COMO-FUNCIONA.md), uma explicação passo a passo sem precisar ler o código.
+
 Projeto acadêmico de Jean Rodrigues (Defesa Cibernética, FIAP), reescrito do zero na versão 2.
 
 ![Python](https://img.shields.io/badge/Python-3.10+-3776AB?logo=python&logoColor=white)
@@ -134,9 +136,11 @@ Os testes de ponta a ponta sobem uma AWS simulada com [moto](https://github.com/
 
 [`lab/`](lab/README.md) tem um Terraform que cria falhas de propósito (gratuitas e inertes) numa conta de laboratório e um script que confere se o CSPM pegou cada uma. O mesmo cenário roda nos testes com AWS simulada.
 
+Numa conta real (dezembro de 2026), o CSPM detectou todas as falhas que o laboratório conseguiu criar: SSH aberto para IPv4 e IPv6, bucket sem HTTPS obrigatório e sem versionamento, e usuário com permissão total por três caminhos. As versões corretas passaram. Números e detalhes em [lab/README.md](lab/README.md#resultado-numa-conta-real).
+
 ## Limites conhecidos
 
-- Validado com AWS simulada (moto) e numa conta real de laboratório quase vazia (17 regiões, ~33 s). Ainda não testado em conta grande ou em AWS Organizations.
+- Validado com AWS simulada (moto) e numa conta real de laboratório (17 regiões, ~33 s), inclusive com falhas plantadas pelo [laboratório](lab/README.md#resultado-numa-conta-real). Ainda não testado em conta grande ou em AWS Organizations.
 - O IAM Access Analyzer não existe no moto, então essa coleta só roda contra AWS real.
 - Não calcula permissão efetiva (SCP, permission boundary, conditions). Isso é escopo de CIEM, previsto para o futuro.
 - Avalia configuração, não detecta ameaça em tempo real (papel de GuardDuty ou SIEM).
