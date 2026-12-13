@@ -42,7 +42,7 @@ jobs:
       - name: PyInstaller
         run: >
           pyinstaller --onefile ${{ matrix.flags }} --name CSPM-AWS
-          --collect-data cspm_aws --collect-submodules cspm_aws
+          --collect-data cspm_aws --collect-submodules cspm_aws --collect-all awscrt
           --clean --noconfirm packaging/launcher.py
       - name: Autoteste (Windows)
         if: runner.os == 'Windows'
