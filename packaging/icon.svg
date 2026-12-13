@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="56" fill="#111"/>
+  <!-- tufos pequenos e arredondados -->
+  <path d="M76 84 64 42 78 54 82 36 102 66z M180 84l12-42-14 12-4-18-20 30z" fill="#ff6a2b"/>
+  <g fill="#ff6a2b">
+    <ellipse cx="128" cy="112" rx="64" ry="66"/>
+    <circle cx="74" cy="142" r="42"/>
+    <circle cx="182" cy="142" r="42"/>
+    <circle cx="46" cy="178" r="32"/>
+    <circle cx="210" cy="178" r="32"/>
+    <rect x="46" y="160" width="164" height="50" rx="4"/>
+  </g>
+  <!-- disco facial claro -->
+  <circle cx="102" cy="110" r="33" fill="#ffb27f"/>
+  <circle cx="154" cy="110" r="33" fill="#ffb27f"/>
+  <!-- barriga -->
+  <path d="M86 210c0-32 19-50 42-50s42 18 42 50z" fill="#ff9a5c"/>
+  <path d="M108 192q5 5 10 0M123 198q5 5 10 0M138 192q5 5 10 0" fill="none" stroke="#f07a3e" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- olhos leves -->
+  <circle cx="102" cy="110" r="22" fill="#fff"/>
+  <circle cx="154" cy="110" r="22" fill="#fff"/>
+  <circle cx="104" cy="112" r="11" fill="#2b1a12"/>
+  <circle cx="156" cy="112" r="11" fill="#2b1a12"/>
+  <circle cx="108" cy="107" r="4" fill="#fff"/>
+  <circle cx="160" cy="107" r="4" fill="#fff"/>
+  <!-- bico -->
+  <path d="M114 136c0-5 6-8 14-8s14 3 14 8c0 12-6 23-14 29-8-6-14-17-14-29z" fill="#ffc94d" stroke="#c9752a" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="123" cy="138" r="2.4" fill="#8a4a1a"/>
+  <circle cx="133" cy="138" r="2.4" fill="#8a4a1a"/>
+</svg>

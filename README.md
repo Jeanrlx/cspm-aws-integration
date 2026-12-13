@@ -1,3 +1,5 @@
+<img src="docs/icone.png" alt="Ícone do CSPM AWS: uma coruja vigia em forma de nuvem" width="96" align="right">
+
 # cspm-aws
 
 **Cloud Security Posture Management para AWS.** Lê a configuração de uma ou mais contas com permissão só de leitura, avalia 43 checagens de segurança e gera relatório em HTML, JSON e CSV com score de conformidade.
