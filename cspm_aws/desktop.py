@@ -37,6 +37,7 @@ def self_check() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         make_handler(App(Path(tmp), 0))   # carrega a página embutida
     import boto3  # noqa: F401  - dependência empacotada
+    import awscrt.auth  # noqa: F401  - necessário para perfis do "aws login"
     return 0
 
 

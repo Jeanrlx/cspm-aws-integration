@@ -128,3 +128,23 @@ def test_mensagens_de_credencial_amigaveis():
     assert "não tem permissão" in friendly_error(denied, "lab")
     assert "Nenhuma credencial" in friendly_error(NoCredentialsError(), None)
     assert friendly_error(ValueError("boom"), None) == "ValueError: boom"
+
+
+def test_perfil_do_aws_login(tmp_path, monkeypatch):
+    """Perfil criado pelo `aws login` usa o provedor de login, que exige awscrt (botocore[crt])."""
+    import boto3
+    from botocore.exceptions import MissingDependencyException
+    from cspm_aws.ui.server import friendly_error
+    cfg = tmp_path / "config"
+    cfg.write_text("[profile x]\nlogin_session = arn:aws:iam::123456789012:user/x\nregion = us-east-1\n")
+    monkeypatch.setenv("AWS_CONFIG_FILE", str(cfg))
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(tmp_path / "nada"))
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
+    for v in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE"):
+        monkeypatch.delenv(v, raising=False)
+    with pytest.raises(Exception) as exc:
+        boto3.Session(profile_name="x").client("sts").get_caller_identity()
+    assert type(exc.value).__name__ != "MissingDependencyException"   # awscrt está instalado
+    assert "aws login --profile x" in friendly_error(exc.value, "x")
+    assert "botocore[crt]" in friendly_error(MissingDependencyException(msg="x"), "x")

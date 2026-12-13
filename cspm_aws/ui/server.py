@@ -156,6 +156,14 @@ def friendly_error(e: Exception, profile: str | None) -> str:
         return f"O {name} não existe no AWS CLI."
     if kind in {"SSOTokenLoadError", "UnauthorizedSSOTokenError", "TokenRetrievalError"}:
         return f"A sessão SSO do {name} expirou. Rode aws sso login --profile {profile or 'nome'}."
+    if kind == "MissingDependencyException":
+        return (f"O {name} usa um tipo de login que precisa de um componente extra (botocore[crt]). "
+                "Atualize o aplicativo para a versão mais recente ou, pelo código, rode pip install \"botocore[crt]\".")
+    if kind in {"LoginRefreshRequired", "LoginTokenLoadError"}:
+        return (f"A sessão do aws login do {name} expirou ou não existe. "
+                f"Rode aws login --profile {profile or 'nome'} e tente de novo.")
+    if kind == "LoginInsufficientPermissions":
+        return f"O usuário do {name} não tem permissão para usar o aws login (signin:AuthorizeOAuth2Access)."
     if kind in {"EndpointConnectionError", "ConnectTimeoutError"}:
         return "Sem conexão com a AWS. Confira a internet ou o proxy."
     return f"{kind}: {e}"
