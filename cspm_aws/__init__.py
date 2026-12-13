@@ -1,3 +1,3 @@
 """CSPM AWS: verificação de postura de segurança em contas AWS."""
 
-__version__ = "2.1.2"
+__version__ = "2.2.0"

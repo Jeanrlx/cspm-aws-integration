@@ -18,7 +18,7 @@ Projeto acadêmico de Jean Rodrigues (Defesa Cibernética, FIAP), reescrito do z
 2. Abra com dois cliques. O painel abre no navegador; não há janela de terminal no Windows.
 3. Clique em **Usar conta de exemplo** para ver sem AWS, ou em **Iniciar análise de postura** para analisar sua conta.
 
-Para analisar uma conta real, o computador precisa de um perfil do [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) com permissão só de leitura: crie um usuário IAM com a política de [`config/iam_policy_cspm_readonly.json`](config/iam_policy_cspm_readonly.json) (ou a gerenciada `SecurityAudit`) e rode `aws configure --profile cspm`. O aplicativo nunca pede chaves.
+Para analisar uma conta real, o computador precisa de um perfil do [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) com permissão só de leitura: crie um usuário IAM com a política de [`config/iam_policy_cspm_readonly.json`](config/iam_policy_cspm_readonly.json) (ou a gerenciada `SecurityAudit`) e adicione o perfil na aba **Perfis AWS** do aplicativo (com a chave de acesso desse usuário ou pelo login temporário `aws login`). O perfil fica nos arquivos do próprio AWS CLI deste computador; o app não guarda cópia, não registra a chave em log e recusa chave do root.
 
 O histórico fica em `Documentos/CSPM-AWS`. O aplicativo fecha pelo botão **Sair** ou sozinho, alguns minutos depois que a aba é fechada.
 
@@ -71,8 +71,9 @@ Cobertura atual (catálogo completo em [docs/CHECKS.md](docs/CHECKS.md)):
 | **Melhorias** | Plano de ação: uma ação por checagem com falha, ordenada por severidade e recursos afetados, com o ganho de score de cada correção, aviso quando a correção gera custo na AWS e filtro "só sem custo" |
 | **Serviços** | Um cartão por serviço com score e falhas por severidade; o clique filtra o relatório |
 | **Histórico** | Análises salvas, com abrir, excluir e exportar em HTML, CSV ou JSON |
+| **Perfis AWS** | Lista os perfis do AWS CLI com o tipo de credencial, testa cada um (mostra conta e identidade, avisa se for root), adiciona por chave de acesso (validada na AWS antes de gravar) ou por login temporário (`aws login`) e remove, guardando uma cópia `.cspm-bak` dos arquivos |
 
-O botão "Ocultar ID da conta" mascara o número da conta na tela, para prints e apresentações. O painel escuta só em `127.0.0.1`, confere o cabeçalho `Host`, exige um token por sessão em toda chamada da API e usa CSP com nonce. Credenciais nunca passam pela tela: ficam no AWS CLI. O histórico fica em `cspm-output/scans/`.
+O botão "Ocultar ID da conta" mascara o número da conta na tela, para prints e apresentações. O painel escuta só em `127.0.0.1`, confere o cabeçalho `Host`, exige um token por sessão em toda chamada da API e usa CSP com nonce. A chave digitada na aba Perfis AWS vai direto para o arquivo de credenciais do AWS CLI: nunca é devolvida pela API, gravada em outro lugar ou registrada em log. O histórico fica em `cspm-output/scans/`.
 
 ## Uso
 
