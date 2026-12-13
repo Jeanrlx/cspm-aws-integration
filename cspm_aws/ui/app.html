@@ -102,6 +102,10 @@ td.res{font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:bre
 .prog{margin-top:18px}
 .prog .bar{height:10px}
 .prog .bar i{background:var(--fg);transition:width .3s}
+.okbox{border:1px solid var(--ok);color:var(--ok);border-radius:8px;padding:10px 12px;margin-top:14px;word-break:break-word}
+.warnbox{border:1px solid var(--med);color:var(--med);border-radius:8px;padding:10px 12px;margin-top:14px}
+.mt16{margin-top:16px}
+.pform input[type=text],.pform input[type=password],.pform select{width:100%;max-width:420px}
 .alert{border:1px solid var(--crit);color:var(--crit);border-radius:8px;padding:10px 12px;margin-top:14px;word-break:break-word}
 .note{border:1px dashed var(--line);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--mut)}
 code{font-family:ui-monospace,Consolas,monospace;font-size:12px;background:var(--hov);padding:1px 5px;border-radius:4px}
@@ -127,6 +131,7 @@ nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{hei
     <button data-view="fix">Melhorias <span class="cnt" id="cnt-fix"></span></button>
     <button data-view="services">Serviços</button>
     <button data-view="history">Histórico <span class="cnt" id="cnt-hist"></span></button>
+    <button data-view="profiles">Perfis AWS</button>
   </nav>
   <div class="foot">
     <button class="btn" id="theme">Tema claro</button>
@@ -171,7 +176,7 @@ nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{hei
         </div>
         <div class="alert hide" id="scanErr"></div>
       </div>
-      <p class="note">As chaves ficam no AWS CLI (<code>aws configure --profile nome</code>); esta tela nunca pede nem guarda credenciais. A conta de exemplo é fictícia e roda sem AWS.</p>
+      <p class="note">Os perfis ficam nos arquivos do AWS CLI deste computador e podem ser gerenciados na aba <a href="#profiles" data-go="profiles">Perfis AWS</a>. A conta de exemplo é fictícia e roda sem AWS.</p>
     </section>
 
     <!-- VISÃO GERAL -->
@@ -245,6 +250,40 @@ nav{flex-direction:row;flex-wrap:wrap;margin:0}.side .foot{display:none}main{hei
       </div>
     </section>
 
+    <section id="v-profiles" class="hide scanbox">
+      <div class="card tbl">
+        <table>
+          <thead><tr><th>Perfil</th><th>Tipo</th><th>Região</th><th></th></tr></thead>
+          <tbody id="profBody"></tbody>
+        </table>
+        <div id="profMsg"></div>
+      </div>
+      <div class="card pform mt16">
+        <h2>Adicionar perfil</h2>
+        <p class="muted small">Use um usuário IAM <b>só de leitura</b> (política SecurityAudit ou a de <code>config/iam_policy_cspm_readonly.json</code>). Chaves do root são recusadas.</p>
+        <div class="field"><label class="h" for="pName">Nome do perfil</label><input type="text" id="pName" placeholder="cspm" autocomplete="off" spellcheck="false"></div>
+        <div class="field"><label class="h" for="pRegion">Região principal</label><input type="text" id="pRegion" value="us-east-1" autocomplete="off" spellcheck="false"></div>
+        <div class="field">
+          <span class="h"><label class="h">Forma de acesso</label></span>
+          <div class="radio">
+            <label><input type="radio" name="pmode" value="key" checked> Chave de acesso</label>
+            <label><input type="radio" name="pmode" value="login"> Login temporário (aws login)</label>
+          </div>
+        </div>
+        <div id="pKeyBox">
+          <div class="field"><label class="h" for="pKey">Access Key ID</label><input type="text" id="pKey" placeholder="AKIA..." autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label class="h" for="pSecret">Secret Access Key</label><input type="password" id="pSecret" autocomplete="new-password" spellcheck="false"></div>
+          <p class="muted small">A chave é testada na AWS e gravada só no arquivo de credenciais do AWS CLI deste computador. O app não guarda cópia nem registra em log.</p>
+        </div>
+        <div id="pLoginBox" class="hide">
+          <p class="muted small">Abre o login da AWS no seu navegador; ao terminar, a sessão temporária fica no AWS CLI, sem chave fixa. Requer o AWS CLI instalado e um usuário IAM com acesso ao console. Se o navegador estiver logado como root, saia antes ou o login é descartado.</p>
+        </div>
+        <button class="btn pri" id="pAdd">Adicionar e testar</button>
+        <div id="pAddMsg"></div>
+      </div>
+      <p class="note" id="profFiles"></p>
+    </section>
+
     <section id="v-none" class="hide">
       <div class="card empty">
         <h2>Nenhuma análise ainda</h2>
@@ -263,7 +302,7 @@ const SEV_PT = {critical: "Crítica", high: "Alta", medium: "Média", low: "Baix
 const SEV_W = {critical: 10, high: 5, medium: 2, low: 1};
 const ST_PT = {PASS: "Conforme", FAIL: "Falha", ERROR: "Erro", MUTED: "Exceção"};
 const TITLES = {scan: "Nova análise", overview: "Visão geral", report: "Relatório", fix: "Plano de melhorias",
-  services: "Serviços", history: "Histórico"};
+  services: "Serviços", history: "Histórico", profiles: "Perfis AWS"};
 const COST = {
   config_recorder_enabled: "o AWS Config cobra por item de configuração registrado",
   guardduty_enabled: "o GuardDuty é pago depois do teste gratuito de 30 dias",
@@ -322,10 +361,87 @@ function go(view) {
   $("title").textContent = TITLES[view] || "CSPM AWS";
   $("scanSel").classList.toggle("hide", !NEEDS_SCAN.has(view) || state.scans.length < 1);
   if (view === "history") renderHistory();
+  if (view === "profiles") renderProfiles();
   location.hash = view;
 }
 document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.view)));
 document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => go(b.dataset.go)));
+
+
+/* ───────── perfis do AWS CLI ───────── */
+const msgBox = (cls, txt) => el("div", {class: cls, text: txt});
+async function renderProfiles() {
+  const body = $("profBody");
+  let data;
+  try { data = await api("/api/profiles/manage"); }
+  catch (e) { $("profMsg").replaceChildren(msgBox("alert", e.message)); return; }
+  $("profFiles").textContent = "Arquivos do AWS CLI: " + data.config + " e " + data.credentials +
+    ". Antes de qualquer alteração, uma cópia fica ao lado, com final .cspm-bak.";
+  body.replaceChildren(...data.profiles.map(p => {
+    const res = el("div", {class: "small"});
+    const test = el("button", {class: "btn", text: "Testar", onclick: async () => {
+      res.replaceChildren(msgBox("small muted", "Testando…"));
+      try {
+        const r = await api("/api/profiles/test", {method: "POST", body: JSON.stringify({name: p.name})});
+        res.replaceChildren(r.ok ? msgBox(r.warning ? "warnbox" : "okbox",
+          "Conta " + r.account_id + " · " + r.identity + (r.warning ? ". " + r.warning : ""))
+          : msgBox("alert", r.error));
+      } catch (e) { res.replaceChildren(msgBox("alert", e.message)); }
+    }});
+    const del = el("button", {class: "btn", text: "Remover"});
+    del.addEventListener("click", async () => {
+      if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = "Confirmar remoção"; return; }
+      try {
+        await api("/api/profiles/" + encodeURIComponent(p.name), {method: "DELETE"});
+        try { if (localStorage.getItem("cspm-profile") === p.name) localStorage.removeItem("cspm-profile"); } catch (e) { /* */ }
+        await renderProfiles(); loadProfiles();
+      } catch (e) { res.replaceChildren(msgBox("alert", e.message)); }
+    });
+    return el("tr", {},
+      el("td", {}, el("b", {text: p.name}), res),
+      el("td", {text: p.kind}), el("td", {text: p.region || "—"}),
+      el("td", {}, test, " ", del));
+  }));
+  if (!data.profiles.length) body.replaceChildren(el("tr", {}, el("td", {colspan: "4", class: "muted", text: "Nenhum perfil ainda. Adicione um abaixo."})));
+  if (data.login && data.login.state === "running") pollLogin();
+}
+document.querySelectorAll("input[name=pmode]").forEach(r => r.addEventListener("change", () => {
+  const login = document.querySelector("input[name=pmode]:checked").value === "login";
+  $("pKeyBox").classList.toggle("hide", login); $("pLoginBox").classList.toggle("hide", !login);
+  $("pAdd").textContent = login ? "Abrir login da AWS" : "Adicionar e testar";
+}));
+$("pAdd").addEventListener("click", async () => {
+  const name = $("pName").value.trim(), region = $("pRegion").value.trim();
+  const login = document.querySelector("input[name=pmode]:checked").value === "login";
+  const out = $("pAddMsg");
+  out.replaceChildren(msgBox("small muted", login ? "Abrindo o login…" : "Testando a chave na AWS…"));
+  try {
+    if (login) {
+      await api("/api/profiles/login", {method: "POST", body: JSON.stringify({name, region})});
+      pollLogin();
+    } else {
+      const r = await api("/api/profiles/add", {method: "POST", body: JSON.stringify(
+        {name, region, key_id: $("pKey").value.trim(), secret: $("pSecret").value})});
+      $("pKey").value = ""; $("pSecret").value = "";
+      out.replaceChildren(msgBox("okbox", "Perfil " + name + " adicionado: conta " + r.account_id + " · " + r.identity));
+      try { localStorage.setItem("cspm-profile", name); } catch (e) { /* */ }
+      renderProfiles(); loadProfiles();
+    }
+  } catch (e) { $("pSecret").value = ""; out.replaceChildren(msgBox("alert", e.message)); }
+});
+async function pollLogin() {
+  const out = $("pAddMsg");
+  const st = (await api("/api/profiles/manage")).login;
+  if (st.state === "running") {
+    out.replaceChildren(msgBox("small muted", "Aguardando o login de " + st.profile + " no navegador… (até 5 minutos)"));
+    return setTimeout(pollLogin, 2000);
+  }
+  if (st.state === "done") {
+    out.replaceChildren(msgBox("okbox", "Login concluído: " + st.profile + " · " + st.identity));
+    try { localStorage.setItem("cspm-profile", st.profile); } catch (e) { /* */ }
+  } else if (st.state === "error") out.replaceChildren(msgBox("alert", st.error));
+  renderProfiles(); loadProfiles();
+}
 
 /* ───────── tema ───────── */
 function setTheme(t) {
@@ -359,7 +475,7 @@ async function loadProfiles() {
     let last = null;
     try { last = localStorage.getItem("cspm-profile"); } catch (e) { /* */ }
     if (last && profiles.includes(last)) sel.value = last;
-    else if (profiles.includes("default")) sel.value = "default";
+    else if (profiles.some(p => p !== "default")) sel.value = profiles.find(p => p !== "default");
     else if (profiles.length) sel.value = profiles[0];
     $("profHint").textContent = profiles.length ? profiles.length + " perfil(is) encontrado(s) no AWS CLI."
       : "Nenhum perfil do AWS CLI encontrado. Instale o AWS CLI e rode aws configure --profile cspm com um usuário só de leitura, ou use a conta de exemplo.";

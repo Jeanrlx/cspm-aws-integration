@@ -45,6 +45,8 @@ class App:
         self.job = {"state": "idle", "done": 0, "total": 0, "step": "", "error": None, "scan_id": None}
         self.last_seen = None          # última chamada da página (para encerrar sozinho)
         self.stop = threading.Event()  # pedido de saída (botão "Sair")
+        from .profiles import LoginJob
+        self.login_job = LoginJob()
 
     # ── armazenamento ──
     def _path(self, scan_id: str) -> Path:
@@ -244,6 +246,11 @@ def make_handler(app: App):
                     return self._json({"profiles": profiles(), "version": __version__})
                 if path == "/api/scans":
                     return self._json({"scans": app.list_scans()})
+                if path == "/api/profiles/manage":
+                    from . import profiles as pm
+                    return self._json({"profiles": pm.list_profiles(), "config": str(pm.config_path()),
+                                       "credentials": str(pm.credentials_path()),
+                                       "login": app.login_job.status()})
                 m = re.match(r"^/api/scans/([^/]+)(?:/export/(html|csv|json))?$", path)
                 if m:
                     if m.group(2):
@@ -277,6 +284,20 @@ def make_handler(app: App):
                             raise ValueError("regiões inválidas")
                     app.start_scan(profile, regions, demo, only_used=bool(b.get("only_used", False)))
                     return self._json({"ok": True}, 202)
+                if self.path.startswith("/api/profiles/"):
+                    from . import profiles as pm
+                    b = self._body()
+                    if self.path == "/api/profiles/test":
+                        name = b.get("name") or ""
+                        if name not in profiles():
+                            raise ValueError("perfil não encontrado no AWS CLI")
+                        return self._json(pm.test_profile(name))
+                    if self.path == "/api/profiles/add":
+                        return self._json(pm.add_key_profile(b.get("name"), b.get("key_id"), b.get("secret"),
+                                                             b.get("region")))
+                    if self.path == "/api/profiles/login":
+                        app.login_job.start(b.get("name"), b.get("region"))
+                        return self._json({"ok": True}, 202)
                 if self.path == "/api/shutdown":
                     app.stop.set()
                     return self._json({"ok": True})
@@ -290,7 +311,11 @@ def make_handler(app: App):
             if not self._guard(api=True):
                 return
             m = re.match(r"^/api/scans/([^/]+)$", self.path)
+            mp = re.match(r"^/api/profiles/([A-Za-z0-9_.-]{1,64})$", self.path)
             try:
+                if mp:
+                    from . import profiles as pm
+                    return self._json(pm.remove_profile(mp.group(1)))
                 if not m:
                     raise ValueError("not found")
                 app.delete(m.group(1))

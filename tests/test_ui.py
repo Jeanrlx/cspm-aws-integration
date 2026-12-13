@@ -148,3 +148,38 @@ def test_perfil_do_aws_login(tmp_path, monkeypatch):
     assert type(exc.value).__name__ != "MissingDependencyException"   # awscrt está instalado
     assert "aws login --profile x" in friendly_error(exc.value, "x")
     assert "botocore[crt]" in friendly_error(MissingDependencyException(msg="x"), "x")
+
+
+def test_gerencia_de_perfis(tmp_path, monkeypatch):
+    """Adicionar (validando na AWS), listar, testar e remover perfis, sem vazar segredo."""
+    from moto import mock_aws
+    from cspm_aws.ui import profiles as pm
+    cfg, cred = tmp_path / "config", tmp_path / "credentials"
+    cfg.write_text("[profile lab]\nregion = us-east-1\nlogin_session = arn:aws:iam::123456789012:user/x\n")
+    monkeypatch.setenv("AWS_CONFIG_FILE", str(cfg))
+    monkeypatch.setenv("AWS_SHARED_CREDENTIALS_FILE", str(cred))
+    for v in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE"):
+        monkeypatch.delenv(v, raising=False)
+    key, secret = "AKIA" + "A" * 16, "s" * 40
+    with mock_aws():
+        with pytest.raises(ValueError, match="Nome inválido"):
+            pm.add_key_profile("a b", key, secret, "us-east-1")
+        with pytest.raises(ValueError, match="Access Key ID"):
+            pm.add_key_profile("novo", "xyz", secret, "us-east-1")
+        with pytest.raises(ValueError, match="Já existe"):
+            pm.add_key_profile("lab", key, secret, "us-east-1")
+        r = pm.add_key_profile("novo", key, secret, "sa-east-1")
+        assert r["ok"] and "account_id" in r and secret not in str(r)
+        kinds = {p["name"]: p for p in pm.list_profiles()}
+        assert kinds["novo"]["kind"] == "chave de acesso" and kinds["novo"]["region"] == "sa-east-1"
+        assert kinds["lab"]["kind"] == "aws login"
+        assert secret not in str(pm.list_profiles())
+        assert pm.test_profile("novo")["ok"]
+    assert (tmp_path / "credentials.cspm-bak").exists() or cred.exists()
+    pm.remove_profile("novo")
+    assert "novo" not in {p["name"] for p in pm.list_profiles()}
+    assert "lab" in {p["name"] for p in pm.list_profiles()}
+    with pytest.raises(ValueError, match="não existe"):
+        pm.remove_profile("novo")
+    with pytest.raises(ValueError, match="Região"):
+        pm.LoginJob().start("x", "Lua-1")
