@@ -89,7 +89,7 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Atestado de origem do build
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/CSPM-AWS-*
