@@ -84,7 +84,7 @@ jobs:
           mkdir -p dist
           /tmp/sbom/bin/cyclonedx-py environment --output-format JSON \
             --output-file dist/sbom.cdx.json /tmp/app/bin/python
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
