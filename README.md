@@ -154,6 +154,14 @@ Numa conta real (dezembro de 2026), o CSPM detectou todas as falhas que o labora
 - Exportação no formato ASFF (Security Hub).
 - CIEM: caminhos de escalada de privilégio e permissões sem uso.
 
+## Contribuindo
+
+Contribuições são muito bem-vindas! Tem uma ideia, achou um bug ou quer implementar uma checagem nova? Veja o [CONTRIBUTING.md](CONTRIBUTING.md) e mande o PR. 🤝
+
+## Licença
+
+[MIT](LICENSE) © 2026 Jean Rodrigues
+
 ## Autor
 
 Jean Rodrigues · [LinkedIn](https://www.linkedin.com/in/imjeanrodrigues) · [janthesec.com](https://janthesec.com) · [@Jeanrlx](https://github.com/Jeanrlx)
